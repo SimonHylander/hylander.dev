@@ -170,7 +170,8 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
    - `POST /api/ask` from the page returns a streamed answer. A `curl` without BotID headers returns 403.
    - The 11th request within a minute returns 429, which confirms the Firewall rule `ask` still applies.
    - Vercel Analytics records a page view after a client-side navigation.
-   - `/does-not-exist` returns status 404.
+   - `/does-not-exist` and `/work/treddy-se/does-not-exist` return status 404 with the site's "Page not found" page, not Vercel's. `vercel build` adds an error route to a `/404.html` that does not exist, and `exposeErrBody` should keep the function's body.
+   - Load `/` after a cold start, then again from another region or after a redeploy. The function logs show one GitHub fetch per day, which confirms the Runtime Cache is shared rather than per instance.
 4. Merge. Vercel promotes the build. To roll back, use Instant Rollback to the last Next.js deployment.
 5. After merge, snapshot production and diff it against the preview snapshot. Expect zero differences.
 
@@ -194,7 +195,10 @@ These are what the migration in #20 still differs on after council review.
 | Under `pnpm start`, `/cv/` serves the prerendered page instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
 | Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
 | `/cv/index.html` and `/work/<slug>/index.html` answer 200 | The prerendered files sit at those paths. The canonical tag still names `/cv`. Next answered 404. |
-| Percent-encoded paths such as `/%63v` resolve | The router decodes them. Next answered 404. |
+| Percent-encoded paths resolve: `/%63v` serves the CV and `/work/%74reddy` redirects | The server decodes them before routing. Next answered 404. |
+| `//cv` redirects with an absolute `Location`, and `/cv//` serves the CV under `pnpm start` | The server normalizes the leading slashes before the middleware. Both land on the same page. On Vercel the trailing-slash rule redirects `/cv//`. |
+| An unknown `/_serverFn/<id>` answers 500 with a JSON error | This is TanStack Start's internal RPC path. Next answered its 404 page. |
+| If GitHub fails on the first render after a deploy and the Runtime Cache is empty, `/` is cached for a day without the heatmap | Next behaved the same when GitHub failed during `next build`. Once the cache holds a calendar, a failed refresh keeps it. |
 | On Vercel, `/work//treddy-se?a=1` redirects without its query | The middleware redirect runs behind ISR, which ignores query strings. Retired paths in any case redirect at the edge with the query kept, since Vercel matches routes case-insensitively. |
 | Invalid metadata in a draft only fails builds that show drafts | Production builds stub drafts before validation, so their text never ships. |
 
