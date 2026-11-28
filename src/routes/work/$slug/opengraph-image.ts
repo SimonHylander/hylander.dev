@@ -8,7 +8,7 @@ export const Route = createFileRoute("/work/$slug/opengraph-image")({
     handlers: {
       GET: ({ params }) => {
         const entry = work.find(params.slug);
-        if (!entry) return new Response("Not found", { status: 404 });
+        if (!entry) return new Response(null, { status: 404 });
         return renderOgImage({ eyebrow: pillarLabels[entry.pillar], title: entry.title, description: entry.summary });
       },
     },

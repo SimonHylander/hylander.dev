@@ -1,4 +1,5 @@
 import "@tanstack/react-start/server-only";
+import { getCache } from "@vercel/functions";
 import { z } from "zod";
 
 /**
@@ -101,12 +102,25 @@ async function fromHtml(login: string) {
     .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
 }
 
+/** A day, in milliseconds. The calendar refreshes at most this often, like Next's `revalidate: 86400` fetch. */
+const refreshAfter = 24 * 60 * 60 * 1000;
+
 /**
- * Simon's public GitHub contributions for the last year. The home page's ISR rule in vite.config.ts caches them for a day. Uses the GraphQL API
- * when `GITHUB_TOKEN` is set, the public calendar page otherwise. Returns null, with a build
- * warning, when neither yields a valid calendar.
+ * Vercel's Runtime Cache, which stands in for Next's fetch cache: the page render and client navigations
+ * read the same copy, and a failed refresh keeps the last good calendar. Locally it is an in-memory cache.
+ */
+const cache = getCache({ namespace: "github-contributions" });
+const cachedCalendar = z.object({ fetchedAt: z.number(), days: calendarSchema });
+
+/**
+ * Simon's public GitHub contributions for the last year, refreshed at most daily. Uses the GraphQL API
+ * when `GITHUB_TOKEN` is set, the public calendar page otherwise. When both fail, returns the last good
+ * calendar, or null with a warning when there is none.
  */
 export async function getContributions(login: string) {
+  const cached = cachedCalendar.safeParse(await cache.get(login).catch(() => null));
+  if (cached.success && Date.now() - cached.data.fetchedAt < refreshAfter) return cached.data.days;
+
   const token = process.env.GITHUB_TOKEN;
   const sources = [
     ...(token ? [{ name: "GraphQL API", load: () => fromGraphql(login, token) }] : []),
@@ -115,10 +129,17 @@ export async function getContributions(login: string) {
 
   for (const { name, load } of sources) {
     try {
-      return calendarSchema.parse(await load());
+      const days = calendarSchema.parse(await load());
+      // Kept for 30 days, so an outage falls back to the last good calendar instead of hiding the section.
+      await cache.set(login, { fetchedAt: Date.now(), days }, { ttl: 30 * 24 * 60 * 60 }).catch(() => undefined);
+      return days;
     } catch (error) {
       console.warn(`[heatmap] The ${name} failed:`, error);
     }
+  }
+  if (cached.success) {
+    console.warn("[heatmap] Using the last good calendar.");
+    return cached.data.days;
   }
   console.warn("[heatmap] No contribution data; the Shipping section is hidden.");
   return null;

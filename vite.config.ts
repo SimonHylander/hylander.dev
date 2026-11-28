@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import mdx from "@mdx-js/rollup";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
+import ts from "typescript";
 import { defineConfig } from "vite";
 import { imagetools } from "vite-imagetools";
 import { retiredPaths } from "./src/lib/redirects.ts";
@@ -24,20 +25,63 @@ const botIdHeaders = { "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy
 // exposeErrBody keeps the site's own 404 page; Vercel replaces error bodies from ISR functions otherwise.
 const isr = (expiration: number | false) => ({ isr: { expiration, allowQuery: [], exposeErrBody: true } });
 
-/** The `export const metadata = {…}` block at the top of an MDX file. */
-const metadataBlock = (source: string) =>
-  source.match(/^export const metadata = (?:\{.*\};?$|\{[\s\S]*?^\};?$)/m)?.[0];
-const isDraft = (source: string) => /["']?\bdraft["']?\s*:\s*true\b/.test(metadataBlock(source) ?? "");
+/** The object literal of `export const metadata = …` at the top of an MDX file, read by the TypeScript parser. */
+function metadataObject(source: string) {
+  const start = source.search(/^export const metadata\b/m);
+  if (start === -1) return undefined;
+  const [statement] = ts.createSourceFile("metadata.ts", source.slice(start), ts.ScriptTarget.Latest).statements;
+  let value = statement && ts.isVariableStatement(statement) ? statement.declarationList.declarations[0]?.initializer : undefined;
+  while (value && (ts.isSatisfiesExpression(value) || ts.isAsExpression(value) || ts.isParenthesizedExpression(value))) {
+    value = value.expression;
+  }
+  return value && ts.isObjectLiteralExpression(value) ? value : undefined;
+}
 
-/** Published MDX pages in one content folder, as URL paths. */
-const publishedPages = (folder: "work" | "writing") =>
-  readdirSync(`src/content/${folder}`)
-    .filter(
-      (file) =>
-        file.endsWith(".mdx") &&
-        (process.env.VITE_SHOW_DRAFTS === "1" || !isDraft(readFileSync(`src/content/${folder}/${file}`, "utf8"))),
-    )
-    .map((file) => `/${folder}/${file.slice(0, -".mdx".length)}`);
+const propertyName = (name: ts.PropertyName) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined);
+
+const isDraft = (source: string) =>
+  metadataObject(source)?.properties.some(
+    (property) =>
+      ts.isPropertyAssignment(property) &&
+      propertyName(property.name) === "draft" &&
+      property.initializer.kind === ts.SyntaxKind.TrueKeyword,
+  ) ?? false;
+
+/**
+ * `/<folder>/<slug>` for every MDX file registered in the folder's index.ts, as Next's generateStaticParams
+ * read the collection. Drafts are left out unless VITE_SHOW_DRAFTS=1.
+ */
+function registeredPages(folder: "work" | "writing") {
+  const directory = `src/content/${folder}`;
+  const index = ts.createSourceFile("index.ts", readFileSync(`${directory}/index.ts`, "utf8"), ts.ScriptTarget.Latest);
+  const files = new Map<string, string>();
+  let modules: ts.ObjectLiteralExpression | undefined;
+  const visit = (node: ts.Node): void => {
+    const bindings = ts.isImportDeclaration(node) ? node.importClause?.namedBindings : undefined;
+    if (bindings && ts.isNamespaceImport(bindings) && ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      files.set(bindings.name.text, node.moduleSpecifier.text);
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "defineCollection") {
+      const [, argument] = node.arguments;
+      if (argument && ts.isObjectLiteralExpression(argument)) modules = argument;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(index);
+  if (!modules) throw new Error(`No defineCollection({ … }) in ${directory}/index.ts`);
+
+  return modules.properties.map((property) => {
+    const [slug, binding] = ts.isShorthandPropertyAssignment(property)
+      ? [property.name.text, property.name.text]
+      : ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+        ? [propertyName(property.name), property.initializer.text]
+        : [];
+    const file = binding && files.get(binding);
+    if (!slug || !file) throw new Error(`Unsupported entry in ${directory}/index.ts: ${property.getText(index)}`);
+    const draft = isDraft(readFileSync(`${directory}/${file}`, "utf8"));
+    return draft && process.env.VITE_SHOW_DRAFTS !== "1" ? undefined : `/${folder}/${slug}`;
+  }).filter((path) => path !== undefined);
+}
 
 /** Set once Vite resolves its config: drafts render in `pnpm dev` and in builds with VITE_SHOW_DRAFTS=1. */
 let showDrafts = false;
@@ -108,8 +152,8 @@ export default defineConfig({
           "/robots.txt",
           "/sitemap.xml",
           "/opengraph-image",
-          ...publishedPages("work").flatMap((path) => [path, `${path}/opengraph-image`]),
-          ...publishedPages("writing"),
+          ...registeredPages("work").flatMap((path) => [path, `${path}/opengraph-image`]),
+          ...registeredPages("writing"),
         ],
         crawlLinks: false,
         failOnError: true,
@@ -127,7 +171,8 @@ export default defineConfig({
       },
       // /api/ask streams for up to 30 seconds. One limit for every function: per-route functionRules
       // are routed after the ISR rules above, so /api/ask would never reach its own function.
-      vercel: { functions: { maxDuration: 30 } },
+      // Node 24, the version package.json and the Vercel project use. Nitro defaults to the newest runtime.
+      vercel: { functions: { maxDuration: 30, runtime: "nodejs24.x" } },
     }),
     viteReact({ include: /\.(mdx|jsx|tsx|js|ts)$/ }),
   ],
