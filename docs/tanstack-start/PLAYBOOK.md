@@ -171,7 +171,8 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
    - The 11th request within a minute returns 429, which confirms the Firewall rule `ask` still applies.
    - Vercel Analytics records a page view after a client-side navigation.
    - `/does-not-exist` and `/work/treddy-se/does-not-exist` return status 404 with the site's "Page not found" page, not Vercel's. `vercel build` adds an error route to a `/404.html` that does not exist, and `exposeErrBody` should keep the function's body.
-   - Load `/` after a cold start, then again from another region or after a redeploy. The function logs show one GitHub fetch per day, which confirms the Runtime Cache is shared rather than per instance.
+   - Check that the Runtime Cache is shared rather than per instance. Invoke the home page's function twice in the same region, across a cold start or a redeploy, with the response cache bypassed: a fresh deploy, or the heatmap server function, whose URL ISR does not cache. The function logs should show one GitHub fetch. Runtime Cache entries are regional.
+   - If `/does-not-exist` shows Vercel's page instead of the site's, prerender `/404.html` from the NotFound page. A Nitro `prerender:generate` hook can clear the 404 error for that route, so Vercel's error route has a real file to serve.
 4. Merge. Vercel promotes the build. To roll back, use Instant Rollback to the last Next.js deployment.
 5. After merge, snapshot production and diff it against the preview snapshot. Expect zero differences.
 
@@ -192,8 +193,10 @@ These are what the migration in #20 still differs on after council review.
 | Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same, and `exposeErrBody` keeps the site's page on Vercel. |
 | `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page and every Open Graph image is prerendered, as with Next. GitHub fetches time out after 5 s. |
 | A client navigation to `/` reads the heatmap through a server function with its own day-long CDN cache | Both read one calendar from Vercel's Runtime Cache, which stands in for Next's fetch cache, so they can differ by at most a day. A failed GitHub refresh keeps the last good calendar. |
-| Under `pnpm start`, `/cv/` serves the prerendered page instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
+| Under `pnpm start`, a trailing slash on any prerendered path (`/cv/`, `/work/treddy-se/`, `/robots.txt/`) serves the file instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
 | Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
+| Under `pnpm start`, pages and `public/` files send no `Cache-Control` | `next start` sent `s-maxage` on pages and `max-age=0` on public files. On Vercel, both frameworks get Vercel's headers. Robots, the sitemap and the Open Graph images match Next locally too. |
+| The screenshot placeholder stays behind the image after it loads | Next removed it. The screenshots are opaque, so it never shows. |
 | `/cv/index.html` and `/work/<slug>/index.html` answer 200 | The prerendered files sit at those paths. The canonical tag still names `/cv`. Next answered 404. |
 | Percent-encoded paths resolve: `/%63v` serves the CV and `/work/%74reddy` redirects | The server decodes them before routing. Next answered 404. |
 | `//cv` redirects with an absolute `Location`, and `/cv//` serves the CV under `pnpm start` | The server normalizes the leading slashes before the middleware. Both land on the same page. On Vercel the trailing-slash rule redirects `/cv//`. |
