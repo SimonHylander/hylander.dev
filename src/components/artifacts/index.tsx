@@ -39,7 +39,7 @@ export function WorkArtifactPreview({ slug }: { slug: CaseStudySlug }) {
   );
 }
 
-/** The artifact for `slug` in a plum-2 panel with a title and a mono hint. */
+/** The artifact for `slug` with a title and a mono hint: in a well in the dialog's pane of glass, in a plum-2 panel on the page. */
 export function WorkArtifact({ slug, placement }: { slug: CaseStudySlug; placement: Placement }) {
   const artifact = artifacts[slug];
   if (!artifact) return null;
@@ -48,7 +48,7 @@ export function WorkArtifact({ slug, placement }: { slug: CaseStudySlug; placeme
   const Heading = placement === "home" ? "h3" : "h2";
 
   return (
-    <div className={`rounded-lg bg-plum-2 p-5 sm:p-6 ${placement === "page" ? "mt-8" : ""}`}>
+    <div className={`rounded-lg p-5 sm:p-6 ${placement === "page" ? "mt-8 bg-plum-2" : "glass-well"}`}>
       <div className="mb-5 flex items-baseline justify-between gap-3">
         <Heading className="text-sm font-medium text-ink">{title}</Heading>
         <span className="font-mono text-meta text-muted">{hint}</span>
