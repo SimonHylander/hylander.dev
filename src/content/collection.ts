@@ -44,24 +44,30 @@ export const caseStudySchema = postSchema.extend({
 
 type MdxModule = { default: MDXContent; metadata?: unknown };
 
+const isDraft = (metadata: unknown) =>
+  typeof metadata === "object" && metadata !== null && "draft" in metadata && metadata.draft === true;
+
 /**
  * Turns imported MDX modules, keyed by slug, into validated entries in registration order.
  * Each entry's `slug` is typed as the union of registered keys.
  * Invalid metadata throws at import time, so a bad entry fails the build. Drafts are dropped
- * unless drafts are shown, so every list, route and the sitemap skip them.
+ * unless drafts are shown, so every list, route and the sitemap skip them. In production builds a
+ * draft module is only `{ draft: true }` (vite.config.ts), so drafts are dropped before validation.
  */
 export function defineCollection<Schema extends z.ZodType<z.output<typeof postSchema>>, Slug extends string>(
   schema: Schema,
   modules: Record<Slug, MdxModule>,
 ) {
   // Object.entries widens keys to string. Keeping them as `Slug` lets other modules type slug references.
-  const entries = (Object.entries(modules) as [Slug, MdxModule][]).map(([slug, module]) => {
-    const result = schema.safeParse(module.metadata);
-    if (!result.success) {
-      throw new Error(`Invalid metadata in "${slug}.mdx":\n${z.prettifyError(result.error)}`);
-    }
-    return { slug, ...result.data, Content: module.default };
-  }).filter((entry) => showDrafts || !entry.draft);
+  const entries = (Object.entries(modules) as [Slug, MdxModule][])
+    .filter(([, { metadata }]) => showDrafts || !isDraft(metadata))
+    .map(([slug, module]) => {
+      const result = schema.safeParse(module.metadata);
+      if (!result.success) {
+        throw new Error(`Invalid metadata in "${slug}.mdx":\n${z.prettifyError(result.error)}`);
+      }
+      return { slug, ...result.data, Content: module.default };
+    });
 
   return {
     entries,

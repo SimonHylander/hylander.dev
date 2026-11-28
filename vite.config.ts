@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import mdx from "@mdx-js/rollup";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -20,6 +20,25 @@ const botIdHeaders = { "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy
 // ISR ignores query strings, like Next's static pages, so ?utm_source=… does not render a new copy.
 const isr = (expiration: number | false) => ({ isr: { expiration, allowQuery: [] } });
 
+/** The `export const metadata = {…}` block at the top of an MDX file. */
+const metadataBlock = (source: string) => source.match(/^export const metadata = \{[\s\S]*?^\};?$/m)?.[0];
+const isDraft = (source: string) => /\bdraft:\s*true\b/.test(metadataBlock(source) ?? "");
+
+/** Published MDX pages in one content folder, as URL paths. */
+const publishedPages = (folder: "work" | "writing") =>
+  readdirSync(`src/content/${folder}`)
+    .filter((file) => file.endsWith(".mdx") && !isDraft(readFileSync(`src/content/${folder}/${file}`, "utf8")))
+    .map((file) => `/${folder}/${file.slice(0, -".mdx".length)}`);
+
+// The prerender step reports a failed page as an unhandled rejection and the build still exits 0. Fail it,
+// so invalid content metadata stops a deploy as it did with Next.
+process.on("unhandledRejection", () => {
+  process.exitCode = 1;
+});
+
+/** Set once Vite resolves its config: drafts render in `pnpm dev` and in builds with VITE_SHOW_DRAFTS=1. */
+let showDrafts = false;
+
 const mdxPlugin = mdx({ rehypePlugins: [rehypeCode], providerImportSource: "/src/mdx-components.tsx" });
 
 export default defineConfig({
@@ -39,9 +58,17 @@ export default defineConfig({
     {
       ...mdxPlugin,
       enforce: "pre",
+      configResolved({ command }) {
+        showDrafts = command === "serve" || process.env.VITE_SHOW_DRAFTS === "1";
+      },
       // @mdx-js/rollup drops the query before matching, so it would compile the `?raw` imports in src/lib/ask-sources.ts too.
       async transform(code, id) {
         if (id.endsWith("?raw")) return null;
+        // Next kept drafts on the server. A production build swaps a draft for a stub with no title,
+        // summary or body, so none of its text reaches the client bundle.
+        if (!showDrafts && id.endsWith(".mdx") && isDraft(code)) {
+          return "export const metadata = { draft: true };\nexport default function MDXContent() {\n  return null;\n}\n";
+        }
         const result = await mdxPlugin.transform.call(this, code, id);
         // Rollup and Rolldown type source map objects differently. Both accept the JSON string.
         return result && { code: result.code, map: JSON.stringify(result.map) };
@@ -56,7 +83,15 @@ export default defineConfig({
           : new URLSearchParams(),
     }),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      // Built ahead of time like Next's static pages, so invalid content metadata fails the build. The
+      // home page stays on daily ISR for the heatmap. Open Graph images have no file extension, so they
+      // stay on ISR, which serves them as image/png.
+      prerender: { enabled: true, crawlLinks: false, autoStaticPathsDiscovery: false },
+      pages: ["/cv", "/robots.txt", "/sitemap.xml", ...publishedPages("work"), ...publishedPages("writing")].map(
+        (path) => ({ path }),
+      ),
+    }),
     nitro({
       routeRules: {
         // Vercel ISR: the CDN keeps each page until the next deploy. The home page's GitHub heatmap
