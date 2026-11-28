@@ -170,7 +170,7 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
    - `POST /api/ask` from the page returns a streamed answer. A `curl` without BotID headers returns 403.
    - The 11th request within a minute returns 429, which confirms the Firewall rule `ask` still applies.
    - Vercel Analytics records a page view after a client-side navigation.
-   - `/does-not-exist` and `/work/treddy-se/does-not-exist` return status 404 with the site's "Page not found" page, not Vercel's. `vercel build` adds an error route to a `/404.html` that does not exist, and `exposeErrBody` should keep the function's body.
+   - `/does-not-exist` and `/work/treddy-se/does-not-exist` return status 404 with the site's "Page not found" page, not Vercel's. `vercel build` adds an error route to `/404.html`, which the build prerenders from the site's 404 page, and `exposeErrBody` should keep the function's own 404 body.
    - Check that the Runtime Cache is shared rather than per instance. Call the heatmap server function twice in the same region, across a cold start or a redeploy, each time with a new cache-busting query string so the CDN cannot answer. The function logs print `[heatmap] Fetched the calendar` once per GitHub fetch: expect one line, not two. Runtime Cache entries are regional.
    - `/assets/does-not-exist.js` returns 404. Vercel's error route serves the prerendered `/404.html` for it.
 4. Merge. Vercel promotes the build. To roll back, use Instant Rollback to the last Next.js deployment.
@@ -192,7 +192,7 @@ These are what the migration in #20 still differs on after council review.
 | Links preload on hover or focus, not when scrolled into view | `defaultPreload: "intent"`. Next prefetched in the viewport. |
 | Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same, and `exposeErrBody` keeps the site's page on Vercel. |
 | `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page and every Open Graph image is prerendered, as with Next. GitHub fetches time out after 5 s. |
-| A client navigation to `/` reads the heatmap through a server function with its own day-long CDN cache | Both read one calendar from Vercel's Runtime Cache, which stands in for Next's fetch cache, so they can differ by at most a day. A failed GitHub refresh keeps the last good calendar. |
+| A client navigation to `/` reads the heatmap through a server function with its own CDN cache (a day, plus a day of stale-while-revalidate) | Both read one calendar from Vercel's Runtime Cache, which stands in for Next's fetch cache, so they can differ by up to two days. A failed GitHub refresh keeps the last good calendar. |
 | Under `pnpm start`, a trailing slash on any prerendered path (`/cv/`, `/work/treddy-se/`, `/robots.txt/`) serves the file instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
 | Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
 | Under `pnpm start`, pages and `public/` files send no `Cache-Control` | `next start` sent `s-maxage` on pages and `max-age=0` on public files. On Vercel, both frameworks get Vercel's headers. Robots, the sitemap and the Open Graph images match Next locally too. |
@@ -201,6 +201,11 @@ These are what the migration in #20 still differs on after council review.
 | Under `pnpm start`, pages are not gzipped and `/` has no ETag | `next start` compressed and validated them. On Vercel, the edge compresses and validates both. |
 | Back after following `/#work` returns to where the reader left, not the anchor | TanStack Router restores the scroll position. Next jumped back to the anchor. |
 | Under `pnpm start`, a 405 on robots, the sitemap or an Open Graph image carries `Cache-Control` | Nitro route rules apply to every response on the path. On Vercel the rules are off, and the static files get Vercel's header. |
+| Under `pnpm start`, a missing file under `/assets/` answers a JSON 404, and `Range` requests on public files get the whole file | Nitro's static handler answers before the app. Next answered its 404 page and 206. On Vercel, the edge serves static files and the error route serves `/404.html`. |
+| A malformed percent-encoding such as `/%E0%A4%A` answers a JSON 400 | The server rejects the URL before routing. Next answered its 404 page. |
+| POST to an unknown path with `Accept: application/json` answers 405 | The `Accept` fix covers GET and HEAD. Next answered 404. |
+| `metadata` exported with `let` and then mutated is not seen as a draft | The draft check reads the literal. Next evaluated the module. Use `export const metadata = { … }`. |
+| `NITRO_PRESET=vercel pnpm build` run locally keeps the generated-file `Cache-Control` rules | The rules switch off on `VERCEL=1`, which Vercel's own build sets. Use `vercel build` to inspect production output. |
 | `/cv/index.html` and `/work/<slug>/index.html` answer 200 | The prerendered files sit at those paths. The canonical tag still names `/cv`. Next answered 404. |
 | Percent-encoded paths resolve: `/%63v` serves the CV and `/work/%74reddy` redirects | The server decodes them before routing. Next answered 404. |
 | `//cv` redirects with an absolute `Location`, and `/cv//` serves the CV under `pnpm start` | The server normalizes the leading slashes before the middleware. Both land on the same page. On Vercel the trailing-slash rule redirects `/cv//`. |
