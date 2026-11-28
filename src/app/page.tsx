@@ -41,22 +41,22 @@ export default function HomePage() {
               Working on growth and integrations at {currentJob.company}
             </span>
           </p>
-          <div className="mt-10 grid max-w-xl grid-cols-2 gap-3">
+          <div className="mt-10 grid max-w-xl gap-3">
             {heroActions.map(({ href, label, arrow }) => (
               <a
                 key={href}
                 href={href}
-                className="reveal group glass flex min-h-28 flex-col justify-between rounded-lg p-4 [--reveal-step:3] sm:min-h-36 sm:p-5"
+                className="reveal group glass flex min-h-18 items-center justify-between rounded-lg px-5 [--reveal-step:3] sm:min-h-20 sm:px-6"
               >
                 <GlassLight />
+                <span className="text-lg font-medium sm:text-xl">{label}</span>
                 <svg
                   aria-hidden
                   viewBox="0 0 24 24"
-                  className={`size-5 self-end fill-none stroke-current stroke-2 transition-transform duration-300 ease-out [stroke-linecap:round] [stroke-linejoin:round] group-hover:translate-y-0.5 ${arrow}`}
+                  className={`size-5 fill-none stroke-current stroke-2 transition-transform duration-300 ease-out [stroke-linecap:round] [stroke-linejoin:round] group-hover:translate-y-0.5 ${arrow}`}
                 >
                   <path d="M12 5v14M6 13l6 6 6-6" />
                 </svg>
-                <span className="text-lg font-medium sm:text-xl">{label}</span>
               </a>
             ))}
           </div>
