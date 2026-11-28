@@ -51,27 +51,29 @@ One PR. It removes Next.js and adds Vite, TanStack Start and Nitro. The site doe
 
    ```sh
    pnpm remove next @next/mdx @mdx-js/loader eslint-config-next @tailwindcss/postcss
-   pnpm add @tanstack/react-start @tanstack/react-router @tanstack/router-plugin nitro satori@0.29.0 @resvg/resvg-js \
+   pnpm add @tanstack/react-start @tanstack/react-router nitro satori@0.29.0 @resvg/resvg-js \
      @fontsource-variable/familjen-grotesk @fontsource/geist-mono
    pnpm add -D vite @vitejs/plugin-react @mdx-js/rollup @tailwindcss/vite vite-imagetools \
      typescript-eslint eslint-plugin-react-hooks @tanstack/eslint-plugin-router
    ```
 
-   List `@tanstack/router-plugin` explicitly. Vercel's framework detection requires it in `package.json`.
+   Also remove `@mdx-js/react`. `providerImportSource` points at `src/mdx-components.tsx` instead.
 2. Delete `next.config.ts`, `postcss.config.mjs`, `next-env.d.ts` and `src/instrumentation-client.ts`.
 3. Scripts: `dev: vite dev`, `build: vite build`, `start: node .output/server/index.mjs`, `typecheck: tsc --noEmit`.
 4. `tsconfig.json`: drop the `next` plugin and the `.next/types` includes. Add `vite/client` to `types`.
 5. `.gitignore`: add `.output/`, `.nitro/`, `.tanstack/`.
 6. `eslint.config.mjs`: `typescript-eslint` recommended, `react-hooks` flat recommended and `@tanstack/eslint-plugin-router` flat recommended.
-7. `vite.config.ts`, in this plugin order: the MDX wrapper, `imagetools`, `tailwindcss`, `tanstackStart`, `nitro`, `viteReact`. Copy it from the spike. It carries five fixes that came out of the dry run:
+7. `vite.config.ts`, in this plugin order: the MDX wrapper, `imagetools`, `tailwindcss`, `tanstackStart`, `nitro`, `viteReact`. Copy it from the spike. It carries six fixes that came out of the dry run:
    - **MDX wrapper.** `@mdx-js/rollup` drops the query string before it matches files, so it also compiles `?raw` imports. The wrapper skips ids ending in `?raw`.
    - **ISR rules, not prerendering.** `"/**": { isr: true }`, `"/": { isr: 86400 }`, `"/api/ask": { isr: false }` and `"/_serverFn/**": { isr: false }`. TanStack's prerender crawler writes `/` as a static file through the `/#work` link, which freezes the heatmap. Nitro ISR is the same Vercel mechanism Next uses for `revalidate`.
    - **Redirects use `status: 308`.** `statusCode` type-checks but is ignored, and Nitro emits 307s.
    - **One `maxDuration: 30` for every function** (`vercel.functions`). Nitro places `functionRules` routes after the ISR catch-all, so a per-route rule for `/api/ask` never applies.
    - **BotID proxy rules.** Copy the two `149e9513-…` route rules from `node_modules/botid/dist/nuxt/module.mjs`. They replace `withBotId` from `botid/next/config`.
 
+   - **`optimizeDeps.exclude: ["@resvg/resvg-js"]`.** The dev server's client dependency scan follows route files into `og-image.tsx` and fails on resvg's native binary. Without this, `pnpm dev` does not start.
+
    Leave `preset` unset. Nitro builds `node-server` locally and `vercel` on Vercel.
-8. `vercel.json`: `{ "framework": "tanstack-start" }`.
+8. `vercel.json`: `{ "framework": "tanstack-start" }`. Vercel's auto-detection needs `@tanstack/router-plugin` in `package.json`, and this file makes the choice explicit instead.
 
 ## Phase 2: Port the app
 
@@ -174,11 +176,8 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
 
 ## Phase 5: Clean up
 
-A separate PR after the cutover:
-
-- `README.md`: replace the Next.js setup, scripts and the BotID and `next start` notes.
-- `AGENTS.md`: remove the block that `next dev` writes.
-- Delete `docs/tanstack-start/` and `parity/` once production matches.
+- The migration PR updates `README.md` and deletes `AGENTS.md`. That file only holds the block that `next dev` writes.
+- After production matches, a separate PR deletes `docs/tanstack-start/` and `parity/`.
 
 ## Accepted differences
 
