@@ -106,5 +106,12 @@ function PageAnalytics() {
       return { path: match.pathname, route: match.fullPath.replace(/\$(\w+)/g, "[$1]") };
     },
   });
-  return <Analytics path={path} route={route} />;
+  return (
+    <Analytics
+      path={path}
+      route={route}
+      basePath={import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH}
+      configString={import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG}
+    />
+  );
 }

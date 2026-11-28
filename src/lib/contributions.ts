@@ -1,6 +1,12 @@
 import "@tanstack/react-start/server-only";
 import { z } from "zod";
 
+/**
+ * Each GitHub request gives up after this long. Next rendered / at build time; here the first request
+ * after a deploy renders it, so a slow GitHub must not hold that visitor for the 30 second function limit.
+ */
+const githubTimeout = 5000;
+
 const day = z.object({
   date: z.iso.date(),
   count: z.number().int().nonnegative(),
@@ -54,6 +60,7 @@ async function fromGraphql(login: string, token: string) {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables: { login } }),
+    signal: AbortSignal.timeout(githubTimeout),
   });
   if (!response.ok) throw new Error(`GraphQL responded ${response.status}`);
   const { weeks } = graphqlResponse.parse(await response.json()).data.user.contributionsCollection.contributionCalendar;
@@ -72,7 +79,9 @@ async function fromGraphql(login: string, token: string) {
  * `<tool-tip for="{id}">` as "N contributions on …" or "No contributions on …".
  */
 async function fromHtml(login: string) {
-  const response = await fetch(`https://github.com/users/${login}/contributions`);
+  const response = await fetch(`https://github.com/users/${login}/contributions`, {
+    signal: AbortSignal.timeout(githubTimeout),
+  });
   if (!response.ok) throw new Error(`Calendar page responded ${response.status}`);
   const html = await response.text();
 
