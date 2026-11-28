@@ -42,12 +42,16 @@ function isDraft(source: string, file: string) {
   for (const node of mdxParser.parse(source).children) {
     if (node.type !== "mdxjsEsm") continue;
     for (const statement of node.data?.estree?.body ?? []) {
+      if (statement.type === "ExportAllDeclaration") fail("the file re-exports another module");
       if (statement.type !== "ExportNamedDeclaration") continue;
-      if (statement.specifiers.some(({ exported }) => exported.type === "Identifier" && exported.name === "metadata")) {
+      const exportedName = ({ exported }: (typeof statement.specifiers)[number]) =>
+        exported.type === "Identifier" ? exported.name : exported.value;
+      if (statement.specifiers.some((specifier) => exportedName(specifier) === "metadata")) {
         fail("metadata is re-exported");
       }
       if (statement.declaration?.type !== "VariableDeclaration") continue;
       for (const { id, init } of statement.declaration.declarations) {
+        if (id.type !== "Identifier") fail("an export is destructured");
         if (id.type !== "Identifier" || id.name !== "metadata") continue;
         if (init?.type !== "ObjectExpression") return fail("metadata is not an object literal");
         const drafts = init.properties.filter((property) => {
@@ -108,6 +112,9 @@ function registeredPages(folder: "work" | "writing") {
   }).filter((path) => path !== undefined);
 }
 
+/** Every page that exists, for the middleware's 405 answer to POST and the rest. */
+const pagePaths = ["/", "/cv", ...registeredPages("work"), ...registeredPages("writing")];
+
 /** Set once Vite resolves its config: drafts render in `pnpm dev` and in builds with VITE_SHOW_DRAFTS=1. */
 let showDrafts = false;
 
@@ -116,6 +123,7 @@ const mdxPlugin = mdx({ rehypePlugins: [rehypeCode], providerImportSource: "/src
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   define: {
+    "import.meta.env.VITE_PAGE_PATHS": JSON.stringify(pagePaths.join(",")),
     // Versions the Open Graph image URLs per image route, as Next did, so share caches fetch a new card
     // after the renderer or that route changes.
     "import.meta.env.VITE_OG_SITE_VERSION": JSON.stringify(version("src/lib/og-image.tsx", "src/routes/opengraph-image.ts")),
@@ -173,15 +181,22 @@ export default defineConfig({
       // for the extensionless Open Graph images.
       prerender: {
         routes: [
-          "/cv",
+          ...pagePaths.filter((path) => path !== "/"),
+          "/404.html",
           "/robots.txt",
           "/sitemap.xml",
           "/opengraph-image",
-          ...registeredPages("work").flatMap((path) => [path, `${path}/opengraph-image`]),
-          ...registeredPages("writing"),
+          ...registeredPages("work").map((path) => `${path}/opengraph-image`),
         ],
         crawlLinks: false,
         failOnError: true,
+      },
+      hooks: {
+        // Next shipped a static 404 page, and Vercel's error route points at /404.html. The page renders
+        // with status 404, which would fail the prerender, so that one route is allowed to.
+        "prerender:generate"(route) {
+          if (route.route === "/404.html") route.error = undefined;
+        },
       },
       routeRules: {
         // Vercel ISR: the CDN keeps each page until the next deploy. The home page's GitHub heatmap
@@ -189,13 +204,14 @@ export default defineConfig({
         "/**": isr(false),
         "/": isr(60 * 60 * 24),
         "/api/ask": { isr: false },
-        // Next's header on its generated files. Vercel sends the same on static files, `pnpm start` sends none.
-        ...Object.fromEntries(
+        // Next's header on its generated files, for `pnpm start`. On Vercel the static files already get it,
+        // and a route rule there would also stamp it on 308s and 405s.
+        ...(process.env.VERCEL ? {} : Object.fromEntries(
           ["/robots.txt", "/sitemap.xml", "/opengraph-image", ...registeredPages("work").map((path) => `${path}/opengraph-image`)].map((path) => [
             path,
             { headers: { "cache-control": "public, max-age=0, must-revalidate" } },
           ]),
-        ),
+        )),
         "/_serverFn/**": { isr: false },
         [`${botIdPath}/a-4-a/c.js`]: { proxy: "https://api.vercel.com/bot-protection/v1/challenge", headers: botIdHeaders },
         [`${botIdPath}/**`]: { proxy: "https://api.vercel.com/bot-protection/v1/proxy/**", headers: botIdHeaders },
