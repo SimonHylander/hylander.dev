@@ -468,6 +468,108 @@
   }
 }
 
+/*
+ * Work: the jobs as glass shards in a `.mosaic`, one link each. CareerMosaic sets one layout on
+ * `--box`, `--cut`, `--outline`, `--ring`, `--at`, `--room` and `--note` for each of the three
+ * widths, under that width's name. With JavaScript, growMosaic writes the unprefixed properties in their place.
+ */
+.career-cell {
+  --box: var(--narrow-box);
+  --cut: var(--narrow-cut);
+  --ring: var(--narrow-ring);
+  --at: var(--narrow-at);
+  --room: var(--narrow-room);
+  --note: var(--narrow-note);
+  --outline: var(--narrow-outline);
+  --glass-outline: var(--outline);
+  position: absolute;
+  inset: var(--box);
+  /* The boxes overlap where the cuts slant, so only the cut shard takes the pointer. */
+  pointer-events: none;
+
+  /* The focus ring: a 3px band round the shard's outline, in the gap. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1cqw;
+    clip-path: var(--ring);
+    background: var(--lilac);
+    opacity: 0;
+  }
+  &:has(> :focus-visible)::before {
+    opacity: 1;
+  }
+  &[data-open] {
+    z-index: 1;
+  }
+}
+
+.career-shard {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  clip-path: var(--cut);
+  pointer-events: auto;
+  /* <GlassLight /> sets where the pointer is over the shard, and the shard leans toward it. */
+  transform: perspective(40rem) rotateX(calc(var(--glass-y, 0) * -4deg)) rotateY(calc(var(--glass-x, 0) * 4deg));
+  transition: background-color 500ms var(--ease);
+
+  &:focus-visible {
+    outline: none;
+  }
+  &:hover,
+  [data-open] > & {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 64%, transparent);
+  }
+}
+
+.career-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--room);
+  translate: var(--at);
+}
+
+/* The first highlight shows once the shard has grown, where `--note` says it fits. */
+.career-note {
+  opacity: 0;
+  translate: 0 4px;
+  transition:
+    opacity 300ms var(--ease),
+    translate 300ms var(--ease);
+
+  [data-open] & {
+    opacity: var(--note);
+    translate: none;
+    transition-delay: 120ms;
+  }
+}
+
+@media (width >= 40rem) {
+  .career-cell {
+    --box: var(--medium-box);
+    --cut: var(--medium-cut);
+    --ring: var(--medium-ring);
+    --at: var(--medium-at);
+    --room: var(--medium-room);
+    --note: var(--medium-note);
+    --outline: var(--medium-outline);
+  }
+}
+
+@media (width >= 64rem) {
+  .career-cell {
+    --box: var(--wide-box);
+    --cut: var(--wide-cut);
+    --ring: var(--wide-ring);
+    --at: var(--wide-at);
+    --room: var(--wide-room);
+    --note: var(--wide-note);
+    --outline: var(--wide-outline);
+  }
+}
+
 /* A card morphs into the case study dialog and back. */
 ::view-transition-group(work-card) {
   animation-duration: 420ms;

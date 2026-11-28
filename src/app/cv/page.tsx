@@ -1,4 +1,4 @@
-import { career } from "@/content/career";
+import { career, jobId } from "@/content/career";
 import { profile } from "@/content/profile";
 import { formatPeriod } from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
@@ -33,7 +33,8 @@ export default function CvPage() {
         {career.map((job) => (
           <li
             key={`${job.company}-${job.start}`}
-            className="space-y-3 border-b border-line py-8 last:border-b-0 print:break-inside-avoid print:py-4"
+            id={jobId(job)}
+            className="scroll-mt-20 space-y-3 border-b border-line py-8 last:border-b-0 print:break-inside-avoid print:py-4"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="text-title font-semibold">

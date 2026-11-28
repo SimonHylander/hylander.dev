@@ -139,7 +139,7 @@ The scene: a hiring manager opens the link from LinkedIn in the evening, on a la
 
 **Layout rhythm.** Sticky 64px top bar. Hero 64px (mobile) to 96px (desktop) below it, then 64px to the Shipping heatmap, and 64px (mobile) to 96px (desktop) from the heatmap to the first hairline. Sections 64px (mobile) to 96px (desktop) of padding on each side of their hairline. Page gutter 20px mobile, 32px from `sm`, 48px from `lg`.
 
-**Home order.** Hero, then the case study deck, How I work with AI, Tools I build with, Ask when its key is set, the career timeline, and the contact footer.
+**Home order.** Hero, then the case study deck, How I work with AI, Tools I build with, Ask when its key is set, Work, and the contact footer.
 
 **Slots.** `src/components/slots.tsx` places the interactive pieces: the activity heatmap (between the hero and the work, off while `SHOW_HEATMAP` is false) and a per-case-study artifact (above the case study prose).
 
@@ -150,7 +150,7 @@ Restrained strategy: tinted plum neutrals and one accent. The accent covers well
 ### Primary
 
 - **Plum** (`--plum`): page background.
-- **Lilac** (`--lilac`): the only accent. The SH mark, the hero's accent phrase and primary button, the "Now" dot, the Treddy API node, the current job on the timeline, artifact fills, the metric on a case study, focus outlines, link hover, text selection.
+- **Lilac** (`--lilac`): the only accent. The SH mark, the hero's accent phrase and primary button, the "Now" dot, the Treddy API node, the dot on the current job in Work, artifact fills, the metric on a case study, focus outlines, link hover, text selection.
 
 ### Neutral
 
@@ -218,7 +218,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the tools mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the tools mosaic, the Work mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -238,9 +238,14 @@ A native modal `<dialog>` (focus trap, Escape, focus restore), drawn as a pane o
 
 The Treddy artifact. A 16:10 box with the lilac "Treddy API" pill in the center and the partners from `src/content/partners.ts` on an ellipse around it (plum 3 rounded rects, Geist Mono 12px muted labels), joined by 1px line edges. Labels are HTML over an SVG of edges, so they keep their size at any width. Hovering or focusing a partner turns its border and edge lilac and names its role in the caption below. While on screen, a lilac dot travels a random edge every 700ms (`cubic-bezier(.45, 0, .2, 1)`, 1.1s), out as a request or back as a webhook, paused when the tab is hidden and absent under reduced motion. Each partner's role is also in visually hidden text.
 
-### Career timeline
+### Work
 
-The home page's career section. A "12 years, 5 companies" Claim heading (computed from `career.ts`) with a "Full CV" outline button, then one grid column per year from the first job to two years past now. Each job spans its years with a 6px band on top (plum 3; lilac for the current job, which runs to the end of the axis), a 1px line on its left, then years (mono, first so they share one line across columns), company (500) and role (muted 14px). Below `md` it is a plain list with the years on the right.
+The home page's career section, `src/components/career-timeline.tsx` and `career-mosaic.tsx`, with layouts in `careerMosaic` in `src/content/career.ts`. A "Work" Claim heading with a "Full CV" glass control, above a mosaic: one rectangle, the full width of the page, cut into one glass shard per job, oldest first. Each shard links to the job's entry on `/cv` and holds the years (mono, with the lilac dot on the current job), the company (500) and the role (muted 14px), placed where the shard is widest near its top.
+
+- **Cut.** `grow()` in `src/lib/mosaic.ts` cuts the rectangle around one seed per job: a shard holds the points closer to its seed than to any other, and a seed's weight pushes its seams out. Skoglit's six years give it the most weight. There are three layouts: a column with slanted seams below `sm`, a diamond of five from `sm`, and two rows that zigzag from the top left to the top right from `lg`.
+- **Open.** Hovering or focusing a shard opens it. Its seed gains weight, its seams slide out and its neighbours give way, and the job's first CV highlight (the summary for the current job) fades in when the shard has room for it. The shard lifts its fill to plum 3 at 64% and leans up to 4° toward the pointer. `growMosaic()` in `src/lib/grow-mosaic.ts` runs this without React. Under reduced motion the shard opens at once.
+- **Focus.** A 3px lilac band round the shard, in the gap.
+- **Without JavaScript** the server's layouts show, and the links still go to `/cv`.
 
 ### Artifacts
 
@@ -292,7 +297,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 - **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim inside the edge: ink at 10% all the way round, lit from the upper left, like the sky. The pane has no border, so `overflow: hidden` does not cut the rim. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL. The pane takes its radius from a `rounded-*` utility and sets `position: relative`, which a position utility overrides.
 - **Control** (`.glass-control`, with `.glass`): a 10px blur, a 4px edge and no shadow. A link or button lifts to plum 3 at 72% on hover and sinks to plum 2 at 60% when pressed. Text is muted, ink on hover. A control has no light of its own.
 - **Bar** (`.glass-bar`, with `.glass`): plum at 72% in place of the plum 3 tint, so text that scrolls under it stays quiet, with no rim and no shadow.
-- **Shard** (`.glass-shard`, with `.glass`): a pane cut to a convex polygon of at most 8 corners. Set `clip-path` to the cut and `--glass-outline` to the corners before rounding, clockwise, as x and y shares of the pane's box. The light then follows the polygon, with corners rounded by `border-radius`. `round()` in `src/lib/polygon.ts` makes the cut from the same corners. A shard has no shadow, because the cut would clip it, and its still state is a wash of ink at 12% from the upper left in place of the rim.
+- **Shard** (`.glass-shard`, with `.glass`): a pane cut to a convex polygon of at most 8 corners. Set `clip-path` to the cut and `--glass-outline` to the corners before rounding, clockwise, as x and y shares of the pane's box. The light then follows the polygon, with corners rounded by `border-radius`. `round()` in `src/lib/polygon.ts` makes the cut from the same corners. Every edge must be long enough to round both its corners, or the light folds back on itself: `cut()` and `grow()` in `src/lib/mosaic.ts` drop corners until it is. A shard has no shadow, because the cut would clip it, and its still state is a wash of ink at 12% from the upper left in place of the rim.
 - **Well** (`.glass-well`): plum at 64% with a hairline of ink at 7%, for content that needs a dark ground.
 - **Light** (`.glass-light`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. In React, render `<GlassLight />`. Anywhere else, call `lightGlass(canvas)` and keep the function it returns to stop it.
 - **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer. A pane leans only if its CSS reads them.
@@ -309,7 +314,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | `--glass-edge` | 10px | The width of the rounded edge the light draws. |
 | `--glass-outline` | none | The corners of a shard. Without it the light follows the pane's box. |
 
-**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The nine tools (shards with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
+**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The nine tools and the five jobs in Work (shards with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
 
 **Using glass.**
 

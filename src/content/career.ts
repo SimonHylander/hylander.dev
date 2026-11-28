@@ -1,3 +1,5 @@
+import type { GrowingMosaic } from "@/lib/grow-mosaic";
+
 /** "YYYY" or "YYYY-MM". Precision follows what the source data knows. */
 export type PartialDate = `${number}` | `${number}-${number}`;
 
@@ -12,6 +14,9 @@ export type Job = {
   highlights: string[];
   stack: string[];
 };
+
+/** The id of a job's entry on /cv, from its company: "docu-group-sweden". */
+export const jobId = ({ company }: Pick<Job, "company">) => company.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
 
 /** The current job. The profile and the home page read the current role from here. */
 export const currentJob = {
@@ -137,3 +142,50 @@ export const career: readonly Job[] = [
     ],
   },
 ];
+
+/**
+ * How the home page cuts the jobs into glass shards, one per job, oldest first: a column on a
+ * phone, three rows from `sm`, and from `lg` two rows that zigzag from the oldest job at the top
+ * left to the current one at the top right. Skoglit's six years push its seams out.
+ */
+export const careerMosaic = {
+  narrow: {
+    height: 215,
+    gap: 2,
+    radius: 3.4,
+    open: 300,
+    seeds: [
+      [48.5, 21.5, 0],
+      [51.5, 64.5, 0],
+      [48.5, 107.5, 150],
+      [51.5, 150.5, 0],
+      [48.5, 193.5, 0],
+    ],
+  },
+  medium: {
+    height: 76,
+    gap: 1,
+    radius: 1.6,
+    open: 160,
+    seeds: [
+      [22, 10, 0],
+      [77, 17, 0],
+      [50, 39, 60],
+      [23, 63, 0],
+      [78, 67, 0],
+    ],
+  },
+  wide: {
+    height: 36,
+    gap: 0.8,
+    radius: 1.2,
+    open: 240,
+    seeds: [
+      [11, 10, 0],
+      [19, 28, 0],
+      [46, 9, 60],
+      [68, 28, 0],
+      [88, 10, 0],
+    ],
+  },
+} as const satisfies Record<string, GrowingMosaic>;
