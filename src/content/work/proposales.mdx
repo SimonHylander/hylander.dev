@@ -1,15 +1,14 @@
 export const metadata = {
   title: "Platform & Integration Decoupling",
   summary:
-    "My team decoupled hospitality integrations from the platform. Each external system now translates into one shared domain model, so products build on that model instead of on each system.",
+    "Large decoupling effort for integrations against our platform. Built a hexagonal architecture with domain-driven design in order to prevent integration leakage into the application core with a common domain model that handles business rules.",
   date: "2026-11-28",
   pillar: "integrations",
-  tagline: "One domain model for every hospitality integration",
+  tagline: "Ports and adapters",
   company: "Proposales",
   role: "Fullstack Engineer",
   period: { start: "2026-02" },
-  // TODO(simon): add the languages, frameworks and the external systems the adapters connect to.
-  stack: [],
+  stack: ["Typescript", "Node.js", "Effect"],
 };
 
 ## Context
@@ -27,6 +26,8 @@ The integrations had become tightly coupled to the platform and hard to maintain
 ## My role
 
 {/* TODO(simon): What you owned in the rebuild, who you worked with, and how the work was split between your team and the platform team. */}
+
+Designed the architecture in collaboration with platform and growth teams.
 
 ## Decisions
 
