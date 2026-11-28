@@ -15,6 +15,14 @@
   --lilac: oklch(0.83 0.107 306.71);
   --line: oklch(0.34 0.05 298);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Glass, for surfaces that float over the sky. Each is a mix of the tokens above. */
+  --glass-fill: color-mix(in oklch, var(--plum-3) 44%, transparent);
+  --glass-well: color-mix(in oklch, var(--plum) 64%, transparent);
+  --glass-rim: color-mix(in oklch, var(--ink) 30%, transparent);
+  --glass-shadow: 0 1.75rem 3.5rem -1.75rem color-mix(in oklch, var(--plum) 45%, black);
+  --glass-blur: 18px;
+  --glass-edge: 10px;
 }
 
 /* Only the tokens above exist as Tailwind colors, so off-palette utilities fail to generate. */
@@ -163,6 +171,62 @@
     }
   }
 
+  /*
+   * A pane of glass: it tints and blurs what is behind it. The rim below is its still state.
+   * <GlassLight /> as a direct child draws the lit edge in its place.
+   */
+  .glass {
+    position: relative;
+    border: 1px solid transparent;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
+
+    /* A 1px ring, lit from the upper left like the sky. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(140deg, var(--glass-rim), transparent 45%, transparent 70%, var(--glass-rim) 130%);
+      mask:
+        linear-gradient(black, black) content-box exclude,
+        linear-gradient(black, black);
+      pointer-events: none;
+      transition: opacity 600ms var(--ease);
+    }
+    &:has(> .glass-light[data-lit])::before {
+      opacity: 0;
+    }
+    &:is(a, button):hover {
+      --glass-rim: color-mix(in oklch, var(--ink) 55%, transparent);
+    }
+  }
+
+  /* The light is a reflection on the front of the pane, so it lies over the content. */
+  .glass-light {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 600ms var(--ease);
+
+    &[data-lit] {
+      opacity: 1;
+    }
+  }
+
+  /* A recess in a pane of glass, for content that needs a darker ground. */
+  .glass-well {
+    border: 1px solid color-mix(in oklch, var(--ink) 7%, transparent);
+    background: var(--glass-well);
+  }
+
   /* Article column on the wide layout: case studies, posts, the CV and the 404 page. */
   .reading {
     @apply mx-auto w-full max-w-[44rem];
@@ -202,19 +266,29 @@
   }
 }
 
-/* Case study row below `md`: cards turn toward the reader as they reach the middle. Flat without support. */
+/*
+ * Case study row below `md`: cards turn toward the reader as they reach the middle. Flat without
+ * support. The pane fades, not the list item, so it still blurs the sky.
+ */
 @keyframes deck-turn {
   from {
     transform: perspective(1200px) translateZ(-120px) rotateY(32deg);
-    opacity: 0.55;
   }
   50% {
     transform: none;
-    opacity: 1;
   }
   to {
     transform: perspective(1200px) translateZ(-120px) rotateY(-32deg);
+  }
+}
+
+@keyframes deck-fade {
+  from,
+  to {
     opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
@@ -222,6 +296,11 @@
   @supports (animation-timeline: view()) {
     .deck-card {
       animation: deck-turn linear both;
+      animation-timeline: view(inline);
+    }
+
+    .deck-card > .glass {
+      animation: deck-fade linear both;
       animation-timeline: view(inline);
     }
   }
@@ -240,8 +319,30 @@
     top: 4rem;
     left: calc(40% - 10.5rem);
     transform: translate3d(calc(sin(var(--a)) * 32rem), calc(var(--d) * 4rem), calc((cos(var(--a)) - 1) * 32rem)) rotateY(var(--a));
-    opacity: clamp(0, 1.2 - abs(var(--d)) * 0.3, 1);
     z-index: calc(10 - round(abs(var(--d))));
+  }
+
+  /*
+   * The fades are on the pane itself. On the list item or the track they would stop the pane from
+   * blurring the sky. The mask fades the pane out over the top 4rem of the track. Seen in
+   * perspective, the top of the track is 4rem + 2.4rem a step above the top of the pane. The mask
+   * is not clipped to the pane, so its shadow stays. The focus ring sits inside the pane, where no
+   * browser's mask can hide it.
+   */
+  .helix-card > .glass {
+    opacity: clamp(0, 1.2 - abs(var(--d)) * 0.3, 1);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent calc((-4 - 2.4 * var(--d)) * 1rem),
+      black calc(-2.4 * var(--d) * 1rem)
+    );
+    mask-clip: no-clip;
+    /* <GlassLight /> sets where the pointer is over the pane, and the pane leans toward it. */
+    transform: perspective(64rem) rotateX(calc(var(--glass-y, 0) * -2.5deg)) rotateY(calc(var(--glass-x, 0) * 3.5deg));
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
   }
 }
 
@@ -285,7 +386,8 @@
     scroll-behavior: auto !important;
   }
 
-  .deck-card {
+  .deck-card,
+  .deck-card > .glass {
     animation: none;
   }
 }

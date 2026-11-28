@@ -147,7 +147,7 @@ Restrained strategy: tinted plum neutrals and one accent. The accent covers well
 
 **The One Accent Rule.** Lilac marks one idea per view. In the hero that idea is the accent phrase and the button that acts on it. If two lilac ideas compete, one of them becomes ink.
 
-**The Token-Only Rule.** `globals.css` resets Tailwind's palette (`--color-*: initial`), so only the seven tokens exist as color utilities. The Grok bot colors in `src/content/ai-workflow.ts` and the heatmap ramp are the only off-token colors.
+**The Token-Only Rule.** `globals.css` resets Tailwind's palette (`--color-*: initial`), so only the seven tokens exist as color utilities. The Grok bot colors in `src/content/ai-workflow.ts`, the heatmap ramp and the ice blue and pink fringe on a lit glass edge are the only off-token colors.
 
 **Print.** `@media print` remaps the tokens to white, black and grays, so `/cv` prints as a plain document.
 
@@ -174,11 +174,13 @@ Both load through `next/font/google` as `--font-familjen` and `--font-geist-mono
 
 ## Elevation
 
-Flat. No drop shadows, no gradients, no blur, no glass. Depth comes from three plum steps (plum, plum 2, plum 3) and 1px `line` borders. The palette's backdrop is plum at 75% opacity, with no blur. The home page sky is the one painted surface, and it uses the same three plum steps.
+Flat, with one exception. Depth comes from three plum steps (plum, plum 2, plum 3) and 1px `line` borders, with no drop shadows, gradients or blur. The palette's backdrop is plum at 75% opacity, with no blur. The home page sky is painted in the same three plum steps. The exception is glass: the case study cards and their side panel float over the sky as panes of glass (see Glass).
 
 ### Named Rules
 
 **The Flat Rule.** If something needs to stand out, raise it one plum step or give it a hairline. Never a shadow.
+
+**The Glass Rule.** Glass is for surfaces that float over the sky, and today that is the case study deck. Everything that sits on the page stays flat. Build glass from the `.glass` primitives, never from one-off blur or gradient utilities.
 
 ## Components
 
@@ -226,12 +228,12 @@ A plum 2 `rounded-lg` panel with a small header (title in ink 500, hint in mono 
 
 ### Case study deck (signature)
 
-The first section under `#work`, from `src/components/work-deck.tsx`. A "Projects" Claim heading with ← → buttons, then one card per case study. A card is plum 2 with a line border and `rounded-lg`: position ("01 / 04") and pillar in mono, a zoomed, inert preview of the artifact on plum, then title, tagline, company and years.
+The first section under `#work`, from `src/components/work-deck.tsx`. A "Projects" Claim heading with ← → buttons, then one card per case study. A card is a `rounded-lg` pane of glass: position ("01 / 04") and pillar in mono, a zoomed, inert preview of the artifact in a glass well, then title, tagline, company and years.
 
-- **From `md`: helix.** The cards sit on a spiral (`.helix-card` in `globals.css`): 34° apart around a vertical axis 32rem behind the front card, 4rem lower per step, fading with distance. One `--progress` value picks the front card. The wheel (over the deck), a drag, the arrow buttons and keyboard focus move it, eased per frame and snapped to a whole card. At the first and last card the wheel scrolls the page again. Clicking a card brings it forward and never opens the dialog. The helix is centered at 40% of the width, with the front card 4rem below the top of a 36rem track whose top 4rem fades out. On the right, a side panel (plum 2, line border, `rounded-lg`, 19rem) summarises the front card: position and years, pillar and company in mono, title, tagline, the metric in ink, and an outline "Open" button, the only way to open the dialog from the helix.
+- **From `md`: helix.** The cards sit on a spiral (`.helix-card` in `globals.css`): 34° apart around a vertical axis 32rem behind the front card, 4rem lower per step, fading with distance. One `--progress` value picks the front card. The wheel (over the deck), a drag, the arrow buttons and keyboard focus move it, eased per frame and snapped to a whole card. At the first and last card the wheel scrolls the page again. Clicking a card brings it forward and never opens the dialog. The helix is centered at 40% of the width, with the front card 4rem below the top of a 36rem track. A card fades out as it rises through the top 4rem of the track, by a mask on the card, because a mask on the track would stop the glass from blurring the sky. A card leans up to 3.5° toward the pointer. On the right, a side panel (glass, `rounded-lg`, 19rem) summarises the front card: position and years, pillar and company in mono, title, tagline, the metric in ink, and an outline "Open" button, the only way to open the dialog from the helix.
 - **Below `md`: row.** A full-bleed scroll-snapped row. Where scroll-driven animations exist, cards turn up to 32° and fade toward the edges. A click opens the dialog.
 - **Dialog.** Each card links to its case study, so without JavaScript it navigates. With JavaScript a modal `<dialog>` opens and a view transition morphs the card into it (420ms, `--ease`). It shows the live artifact beside the position, title, summary, meta row, stack chips and a primary "Read the case study" button, with the other case studies below. Arrow keys and the ← → buttons move between them, and closing morphs back into the card.
-- **Reduced motion.** The helix jumps instead of easing, the row stays flat and the morph is skipped.
+- **Reduced motion.** The helix jumps instead of easing, the row stays flat, the morph is skipped, and the cards neither lean nor follow the pointer with their light.
 
 ### Tools I build with
 
@@ -240,6 +242,17 @@ The first section under `#work`, from `src/components/work-deck.tsx`. A "Project
 ### How I work with AI
 
 `src/components/ai-workflow-section.tsx`, script in `src/content/ai-workflow.ts`. The Claim heading and one paragraph beside a plum 2 panel, stacked above it below 1024px so the panel gets the full width. Above two panes, a step counter and a one-line caption say what happens in each of ten steps, about 3 seconds each. The left pane lists Simon's Grok bots, and the bot at work has a plum 3 row highlight. The loop follows one sample change, a dark mode toggle for a settings page, from spec to merge. The right pane has three views. First, T3 Code's thread list, where each bot starts its own thread as it starts work, with its badge, branch and status: Working (lilac, dashed spinner), Done, Pull request, Changes requested, Approved, Merge gate passed or Merged. Next, the T3 Code browser, where the QA engineer tests the settings page at 1280px and then at phone width, with the new row outlined in dashed lilac. Last, the merged pull request on GitHub, with the QA engineer's before and after screenshots. The sample settings page uses only palette tokens, light before (ink) and dark after (plum), and is sized in em so the preview and the screenshots share one component. The bots are open-bot-avatar avatars, 40px, with blob bodies after Simon's Grok app and colors matched to the plum lightness. The engineering manager, who hands out the work, takes lilac. A bot waiting for work is dimmed and idles, a working bot runs the library's working state, a bot waiting on another uses the waiting state, and a finished bot idles happy. The server renders a flat still of each bot, which the live avatar replaces. The loop runs only on screen, with the tab in front and motion allowed, and a "Pause the loop" button sits below the panel. The server, no-JS and reduced-motion state is the last step, the merged pull request.
+
+### Glass
+
+`.glass`, `.glass-well` and `.glass-light` in `globals.css`, with `<GlassLight />` in `src/components/glass.tsx`. The `--glass-*` tokens are mixes of the palette: the fill is plum 3 at 44%, the well is plum at 64% and the rim is ink at 30%.
+
+- **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim lit from the upper left, like the sky. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL.
+- **Well** (`.glass-well`): a darker recess in a pane, with a faint ink hairline, for content that needs a dark ground.
+- **Light** (`<GlassLight />`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a 10px rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. The light lies over the content, so keep text on a pane at muted or brighter.
+- **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer.
+- **Fading a pane.** Put `opacity` and `mask` on the pane itself. On an ancestor they cut the pane off from the sky behind it and the blur stops.
+- **Reduced motion.** The light holds still and ignores the pointer.
 
 ### Sky (signature)
 
@@ -274,7 +287,8 @@ A `dl` between two hairlines: Role, Years (mono), Pillar, Result. The Result val
 
 ### Don't:
 
-- **Don't** add drop shadows, gradients, gradient text, glass or blur.
+- **Don't** add drop shadows, gradients, gradient text or blur outside the glass primitives.
+- **Don't** put glass on a surface that sits on the page. It is for what floats over the sky.
 - **Don't** use side-stripe borders, or cards outside the case study deck.
 - **Don't** put uppercase eyebrow labels above sections.
 - **Don't** introduce a second accent color or Tailwind's default palette.

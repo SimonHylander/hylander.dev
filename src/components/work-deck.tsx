@@ -41,7 +41,7 @@ function Card({ entry, index }: { entry: CaseStudy; index: number }) {
         <span>{position(index)}</span>
         <span>{pillarLabels[entry.pillar]}</span>
       </span>
-      <span className="grid aspect-[4/3] place-items-center overflow-hidden rounded-md bg-plum p-3">
+      <span className="glass-well grid aspect-[4/3] place-items-center overflow-hidden rounded-md p-3">
         <WorkArtifactPreview slug={entry.slug} />
       </span>
       <span className="flex flex-1 flex-col px-1 pt-4">
@@ -79,7 +79,7 @@ function Summary({ entry, index }: { entry: CaseStudy; index: number }) {
       </p>
       <h3 className="mt-2 text-[1.75rem]/tight font-semibold tracking-[-0.02em] text-pretty">{entry.title}</h3>
       <p className="mt-2 text-muted">{entry.tagline}</p>
-      {entry.metric && <p className="mt-5 border-t border-line pt-4 text-sm font-medium text-ink">{entry.metric}</p>}
+      {entry.metric && <p className="mt-5 border-t border-ink/10 pt-4 text-sm font-medium text-ink">{entry.metric}</p>}
     </>
   );
 }
