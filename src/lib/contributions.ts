@@ -130,6 +130,8 @@ export async function getContributions(login: string) {
   for (const { name, load } of sources) {
     try {
       const days = calendarSchema.parse(await load());
+      // One line per GitHub fetch, so the function logs show whether the Runtime Cache answered.
+      console.info(`[heatmap] Fetched the calendar from the ${name}.`);
       // Kept for 30 days, so an outage falls back to the last good calendar instead of hiding the section.
       await cache.set(login, { fetchedAt: Date.now(), days }, { ttl: 30 * 24 * 60 * 60 }).catch(() => undefined);
       return days;

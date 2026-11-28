@@ -1,6 +1,9 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { retiredPaths } from "@/lib/redirects";
 
+/** Every page that exists, from vite.config.ts. */
+const pagePaths = new Set<string>(import.meta.env.VITE_PAGE_PATHS.split(","));
+
 /** Paths that take methods other than GET and HEAD. Every other path is a page, file or image. */
 const writablePaths = /^\/(api\/ask|_serverFn\/)/;
 
@@ -27,8 +30,8 @@ const nextHttp = createMiddleware().server(async ({ request, next }) => {
   if (retired) return permanentRedirect(retired + search);
 
   if (request.method === "GET" || request.method === "HEAD" || writablePaths.test(pathname)) return next();
-  // The home page always exists, and its loader calls GitHub, so it answers without rendering.
-  if (pathname === "/") return methodNotAllowed();
+  // Known pages answer without rendering. The home page's loader would otherwise call GitHub.
+  if (pagePaths.has(pathname)) return methodNotAllowed();
   const result = await next();
   return result.response.status === 404 ? result : methodNotAllowed();
 });
