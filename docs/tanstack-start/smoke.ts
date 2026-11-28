@@ -28,15 +28,21 @@ page.on("response", (response) => {
   if (response.status() >= 400 && !expected404.test(response.url())) errors.push(`${response.status()} ${response.url()}`);
 });
 
+/** Loads a page. Next's home page can keep the network busy after a 404 visit, so idle is waited on for at most 5 s. */
+const visit = async (path: string) => {
+  await page.goto(new URL(path, base).href, { waitUntil: "load" });
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
+};
+
 const results: [string, boolean, string?][] = [];
 const check = (name: string, ok: boolean, detail?: string) => results.push([name, ok, detail]);
 
 for (const path of ["/", "/cv", "/work/treddy-se", "/does-not-exist"]) {
-  await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
+  await visit(path);
 }
 check("no hydration or runtime errors on full loads", errors.length === 0, errors.join(" | "));
 
-await page.goto(base, { waitUntil: "networkidle" });
+await visit("/");
 check("heatmap rendered on the server", (await page.locator("#shipping-heading").count()) === 1);
 check("Familjen Grotesk loaded", await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].some((f) => f.family.includes("Familjen") && f.status === "loaded"))));
 check("Geist Mono loaded", await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].some((f) => /Geist Mono/.test(f.family) && f.status === "loaded"))));
@@ -83,6 +89,20 @@ await page.waitForURL(base.replace(/\/$/, "") + "/");
 await page.locator("#shipping-heading").waitFor({ timeout: 5000 }).catch(() => undefined);
 check("heatmap renders after a client navigation to /", (await page.locator("#shipping-heading").count()) === 1);
 check("no errors after client navigation", errors.length === 0, errors.join(" | "));
+
+// A 404 under a real page reports its own path, not the case study's route.
+await visit("/work/treddy-se/does-not-exist");
+const notFoundView = await page.evaluate(() =>
+  ((window as unknown as { vaq?: [string, { route?: string; path?: string }][] }).vaq ?? [])
+    .filter(([event]) => event === "pageview")
+    .map(([, { route, path }]) => `${route} ${path}`)
+    .at(-1),
+);
+check(
+  "analytics reports a 404 with its own path",
+  notFoundView === "/work/treddy-se/does-not-exist /work/treddy-se/does-not-exist",
+  notFoundView,
+);
 
 await browser.close();
 for (const [name, ok, detail] of results) console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? `  (${detail})` : ""}`);

@@ -31,27 +31,38 @@ const propertyName = (name: ts.PropertyName) => (ts.isIdentifier(name) || ts.isS
 
 /**
  * Whether an MDX file's `export const metadata` sets `draft: true`. It reads MDX's own syntax tree, so code
- * blocks and strings that mention drafts do not count. A draft value other than true or false fails the build.
+ * blocks and strings that mention drafts do not count. Next evaluated the export, so any shape this cannot
+ * read for certain (a spread, a computed key, a repeated `draft`, a re-export, a non-boolean value) fails
+ * the build instead of guessing.
  */
 function isDraft(source: string, file: string) {
+  const fail = (reason: string): never => {
+    throw new Error(`${file}: ${reason}. Write \`export const metadata = { …, draft: true }\` as a plain object literal.`);
+  };
   for (const node of mdxParser.parse(source).children) {
     if (node.type !== "mdxjsEsm") continue;
     for (const statement of node.data?.estree?.body ?? []) {
-      if (statement.type !== "ExportNamedDeclaration" || statement.declaration?.type !== "VariableDeclaration") continue;
+      if (statement.type !== "ExportNamedDeclaration") continue;
+      if (statement.specifiers.some(({ exported }) => exported.type === "Identifier" && exported.name === "metadata")) {
+        fail("metadata is re-exported");
+      }
+      if (statement.declaration?.type !== "VariableDeclaration") continue;
       for (const { id, init } of statement.declaration.declarations) {
         if (id.type !== "Identifier" || id.name !== "metadata") continue;
-        if (init?.type !== "ObjectExpression") throw new Error(`${file}: export metadata as an object literal`);
-        const draft = init.properties.find(
-          (property) =>
-            property.type === "Property" &&
-            ((property.key.type === "Identifier" && property.key.name === "draft") ||
-              (property.key.type === "Literal" && property.key.value === "draft")),
-        );
+        if (init?.type !== "ObjectExpression") return fail("metadata is not an object literal");
+        const drafts = init.properties.filter((property) => {
+          if (property.type === "SpreadElement") return fail("metadata contains a spread");
+          if (property.computed) return fail("metadata contains a computed key");
+          const { key } = property;
+          return (key.type === "Identifier" && key.name === "draft") || (key.type === "Literal" && key.value === "draft");
+        });
+        const [draft, ...repeated] = drafts;
+        if (repeated.length > 0) fail("metadata sets draft more than once");
         if (!draft) return false;
         if (draft.type === "Property" && draft.value.type === "Literal" && typeof draft.value.value === "boolean") {
           return draft.value.value;
         }
-        throw new Error(`${file}: draft must be true or false`);
+        return fail("draft must be true or false");
       }
     }
   }
@@ -180,7 +191,7 @@ export default defineConfig({
         "/api/ask": { isr: false },
         // Next's header on its generated files. Vercel sends the same on static files, `pnpm start` sends none.
         ...Object.fromEntries(
-          ["/robots.txt", "/sitemap.xml", "/opengraph-image", "/work/*/opengraph-image"].map((path) => [
+          ["/robots.txt", "/sitemap.xml", "/opengraph-image", ...registeredPages("work").map((path) => `${path}/opengraph-image`)].map((path) => [
             path,
             { headers: { "cache-control": "public, max-age=0, must-revalidate" } },
           ]),
