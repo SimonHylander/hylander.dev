@@ -1,6 +1,6 @@
 # hylander.dev
 
-Simon Hylander's portfolio site. A single Next.js app (App Router, statically generated) deployed on Vercel. `PRODUCT.md` is the content brief, `DESIGN.md` the design notes.
+Simon Hylander's portfolio site. A TanStack Start app (Vite and Nitro) deployed on Vercel. `PRODUCT.md` is the content brief, `DESIGN.md` the design notes.
 
 ## Run
 
@@ -8,11 +8,12 @@ Requires Node 24 (`.nvmrc`) and pnpm.
 
 ```sh
 pnpm install
-pnpm dev        # http://localhost:3000
+pnpm dev        # dev server; Vite prints the URL
 pnpm build      # production build, without drafts
-SHOW_DRAFTS=1 pnpm build  # production build with drafts, to check them before publishing
+VITE_SHOW_DRAFTS=1 pnpm build  # production build with drafts, to check them before publishing
+pnpm start      # serve the production build
 pnpm lint       # ESLint
-pnpm typecheck  # route types + tsc
+pnpm typecheck  # tsc
 pnpm test       # node --test on src/**/*.test.ts
 ```
 
@@ -31,14 +32,14 @@ A section on the home page where a visitor asks a question and gets a 2 to 4 sen
 
 | Name | Required | Effect |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | No | Turns the feature on. Without it, the home page section and the ⌘K "Ask about my work" command are not rendered, and the route returns 503. The home page is static, so set the key before the build. |
+| `ANTHROPIC_API_KEY` | No | Turns the feature on. Without it, the home page section and the ⌘K "Ask about my work" command are not rendered, and the route returns 503. Vercel caches pages until the next deploy, so redeploy after changing it. |
 
 `src/lib/env.ts` validates the server environment with zod.
 
 ### Vercel setup
 
 1. **Rate limit rule.** In the project's Firewall, add a custom rule: **If** `@vercel/firewall` **Rate limit ID** equals `ask`, **then** Rate Limit, fixed window, 60 seconds, 10 requests, keyed on IP, action Deny. `checkRateLimit("ask")` in the route reads this rule. Without the rule the check logs `Rate-limit ID 'ask' not configured` and lets every request through.
-2. **BotID.** `withBotId` in `next.config.ts` and `initBotId` in `src/instrumentation-client.ts` protect `POST /api/ask`, and the route calls `checkBotId()`. This is BotID Basic, which is free on all plans. Deep Analysis is a paid option in the Firewall settings and needs no code change.
+2. **BotID.** `initBotId` in `src/client.tsx` and the BotID proxy rules in `vite.config.ts` protect `POST /api/ask`, and the route calls `checkBotId()`. This is BotID Basic, which is free on all plans. Deep Analysis is a paid option in the Firewall settings and needs no code change.
 
 Both checks run only on Vercel (`process.env.VERCEL`). `pnpm dev` and `pnpm start` skip them.
 
@@ -62,10 +63,10 @@ Routes, the sitemap, the ⌘K palette (`src/lib/commands.ts`), the Ask sources a
 
 ## Design
 
-Tokens live in `src/app/globals.css` and are documented in `DESIGN.md`. `src/components/slots.tsx` plugs the interactive pieces into the pages:
+Tokens live in `src/globals.css` and are documented in `DESIGN.md`. `src/components/slots.tsx` plugs the interactive pieces into the pages:
 
 - **Artifacts** (`artifacts/`): one small interactive piece per case study, registered by slug in `artifacts/index.tsx`. The home page shows them in the case study deck and its dialog. The Treddy artifact is the partner graph (`partner-graph.tsx`).
-- **Activity heatmap** (`activity-heatmap.tsx`): GitHub contributions for the last 12 months, refreshed daily. Set `GITHUB_TOKEN` (no scopes needed) to use the GraphQL API; without it the public calendar page is parsed. If both fail the section is hidden and the build logs a warning. `SHOW_HEATMAP` in `profile.ts` turns it off.
+- **Activity heatmap** (`activity-heatmap.tsx`): GitHub contributions for the last 12 months, refreshed daily. Set `GITHUB_TOKEN` (no scopes needed) to use the GraphQL API; without it the public calendar page is parsed. If both fail the section is hidden and the server logs a warning. `SHOW_HEATMAP` in `profile.ts` turns it off.
 
 ## Add a case study
 
@@ -102,11 +103,11 @@ Leave a section out until it has content, and keep a `{/* TODO(simon): ## Sectio
 
 ## Drafts
 
-Set `draft: true` in a post's or case study's metadata. Drafts render in `pnpm dev`, and are left out of production builds: no route, no list entry, no sitemap entry. `SHOW_DRAFTS=1` includes them in a production build.
+Set `draft: true` in a post's or case study's metadata, and register it inside a `drafts` branch in its collection's `index.ts`, like the one in `src/content/writing/index.ts`. Drafts render in `pnpm dev`, and are left out of production builds: no route, no list entry, no sitemap entry, and no text in the JavaScript bundle. `VITE_SHOW_DRAFTS=1` includes them in a production build.
 
 ## Code blocks
 
-Fenced code is highlighted at build time by Shiki through `src/lib/rehype-code.mjs`. Token colors come from the design tokens in `src/app/code.css`.
+Fenced code is highlighted at build time by Shiki through `src/lib/rehype-code.mjs`. Token colors come from the design tokens in `src/code.css`.
 
 - `title="file.ts"` after the language adds a filename caption.
 - `ts twoslash` runs the TypeScript compiler on the block. Hovering or tabbing to an identifier shows its type, and `// ^?` under a token prints its type as a line. A type error in the snippet fails the build. Snippets can import any installed package, such as `effect`.
@@ -119,7 +120,6 @@ Fenced code is highlighted at build time by Shiki through `src/lib/rehype-code.m
   ```
   ````
 
-Turbopack caches compiled MDX, so after changing `rehype-code.mjs`, delete `.next` before building.
 
 ## Add a diagram
 
