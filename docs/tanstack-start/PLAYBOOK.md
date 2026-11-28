@@ -188,8 +188,12 @@ These are what the migration in #20 still differs on after council review.
 | Screenshot pixels on `/work/treddy-se` at phone width (0.29%) | Start uses the same widths and quality as `next/image`, but encodes with vite-imagetools, so resampled pixels differ slightly. At 1280 px the page is within the pixel threshold. |
 | A draft's file name stays in the client bundle | Production builds swap each draft for a `{ draft: true }` stub, so its title, summary and body never ship. The slug key in the collection index remains. |
 | Links preload on hover or focus, not when scrolled into view | `defaultPreload: "intent"`. Next prefetched in the viewport. |
-| Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same. |
-| `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page is prerendered, as with Next. |
+| Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same, and `exposeErrBody` keeps the site's page on Vercel. |
+| `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page and every Open Graph image is prerendered, as with Next. GitHub fetches time out after 5 s. |
+| A client navigation to `/` reads the heatmap through a server function with its own day-long CDN cache | Next's client navigation read the same ISR copy as the page. Both caches refresh daily, so the two can differ by at most a day. |
+| Under `pnpm start`, `/cv/` serves the prerendered page instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
+| Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
+| Invalid metadata in a draft only fails builds that show drafts | Production builds stub drafts before validation, so their text never ships. |
 
 ## Risks
 
