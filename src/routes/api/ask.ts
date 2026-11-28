@@ -6,6 +6,7 @@ import { checkBotId } from "botid/server";
 import { askInputSchema } from "@/lib/ask";
 import { askSystemMessage } from "@/lib/ask-sources";
 import { env } from "@/lib/env";
+import { methodNotAllowed } from "@/lib/http";
 
 /** BotID and the Firewall rate limit only work on Vercel. Locally (`pnpm dev`, `pnpm start`) both are skipped. */
 const onVercel = Boolean(process.env.VERCEL);
@@ -52,4 +53,12 @@ async function POST({ request }: { request: Request }) {
   return createTextStreamResponse({ stream: toTextStream({ stream: result.stream }) });
 }
 
-export const Route = createFileRoute("/api/ask")({ server: { handlers: { POST } } });
+export const Route = createFileRoute("/api/ask")({
+  server: {
+    handlers: {
+      POST,
+      OPTIONS: () => new Response(null, { status: 204, headers: { Allow: "OPTIONS, POST" } }),
+      ANY: methodNotAllowed("OPTIONS, POST"),
+    },
+  },
+});

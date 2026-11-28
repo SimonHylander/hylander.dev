@@ -10,7 +10,7 @@ import { ToolsSection } from "@/components/tools-section";
 import { WorkDeck } from "@/components/work-deck";
 import { profile, SHOW_HEATMAP } from "@/content/profile";
 import { getContributions } from "@/lib/contributions";
-import { pageHead } from "@/lib/metadata";
+import { pageHead, siteImage } from "@/lib/metadata";
 
 const github = profile.socials.find(({ label }) => label === "GitHub");
 
@@ -19,14 +19,16 @@ const github = profile.socials.find(({ label }) => label === "GitHub");
  * the server render of /. A client navigation to / calls this function directly, so the CDN caches
  * its response for a day too.
  */
-const getHeatmap = createServerFn().handler(() => {
-  setResponseHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=86400");
-  return SHOW_HEATMAP && github ? getContributions(new URL(github.href).pathname.slice(1)) : null;
+const getHeatmap = createServerFn().handler(async () => {
+  const days = SHOW_HEATMAP && github ? await getContributions(new URL(github.href).pathname.slice(1)) : null;
+  // A failed GitHub fetch is not cached for a day.
+  if (days) setResponseHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=86400");
+  return days;
 });
 
 export const Route = createFileRoute("/")({
   loader: () => getHeatmap(),
-  head: () => pageHead({ description: profile.positioning, path: "/", image: { path: "/opengraph-image", alt: profile.name } }),
+  head: () => pageHead({ description: profile.positioning, path: "/", image: siteImage }),
   component: HomePage,
 });
 

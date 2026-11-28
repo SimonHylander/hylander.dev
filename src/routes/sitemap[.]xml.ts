@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { methodNotAllowed } from "@/lib/http";
 import { profile } from "@/content/profile";
 import { work } from "@/content/work";
 import { writing } from "@/content/writing";
@@ -23,5 +24,10 @@ ${urls()
 `;
 
 export const Route = createFileRoute("/sitemap.xml")({
-  server: { handlers: { GET: () => new Response(xml(), { headers: { "Content-Type": "application/xml" } }) } },
+  server: {
+    handlers: {
+      GET: () => new Response(xml(), { headers: { "Content-Type": "application/xml" } }),
+      ANY: methodNotAllowed("GET"),
+    },
+  },
 });
