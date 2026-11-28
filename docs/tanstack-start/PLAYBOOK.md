@@ -190,9 +190,12 @@ These are what the migration in #20 still differs on after council review.
 | Links preload on hover or focus, not when scrolled into view | `defaultPreload: "intent"`. Next prefetched in the viewport. |
 | Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same, and `exposeErrBody` keeps the site's page on Vercel. |
 | `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page and every Open Graph image is prerendered, as with Next. GitHub fetches time out after 5 s. |
-| A client navigation to `/` reads the heatmap through a server function with its own day-long CDN cache | Next's client navigation read the same ISR copy as the page. Both caches refresh daily, so the two can differ by at most a day. |
+| A client navigation to `/` reads the heatmap through a server function with its own day-long CDN cache | Both read one calendar from Vercel's Runtime Cache, which stands in for Next's fetch cache, so they can differ by at most a day. A failed GitHub refresh keeps the last good calendar. |
 | Under `pnpm start`, `/cv/` serves the prerendered page instead of a 308 | Nitro's static handler answers before the middleware. On Vercel, `trailingSlash: false` puts the 308 ahead of the filesystem (checked in `vercel build` output). |
 | Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
+| `/cv/index.html` and `/work/<slug>/index.html` answer 200 | The prerendered files sit at those paths. The canonical tag still names `/cv`. Next answered 404. |
+| Percent-encoded paths such as `/%63v` resolve | The router decodes them. Next answered 404. |
+| On Vercel, `/work//treddy-se?a=1` redirects without its query | The middleware redirect runs behind ISR, which ignores query strings. Retired paths in any case redirect at the edge with the query kept, since Vercel matches routes case-insensitively. |
 | Invalid metadata in a draft only fails builds that show drafts | Production builds stub drafts before validation, so their text never ships. |
 
 ## Risks
