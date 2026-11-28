@@ -154,8 +154,11 @@ function createRig() {
     // Under reduced motion every pane is lit as if it sat still in the middle of the screen.
     const still = motion.matches;
     const place = still ? [0, 0] : [box.x + box.width / 2 - innerWidth / 2, box.y + box.height / 2 - innerHeight / 2];
+    const style = getComputedStyle(canvas);
+    const shares = style.getPropertyValue("--glass-outline").trim();
     const values = [width, height, box.width, box.height, ...place, pointer.x, pointer.y, pointer.reach];
-    const state = values.map((value) => value.toFixed(1)).join(" ");
+    // A shard can change shape without changing its box, so its outline is part of what was drawn.
+    const state = `${values.map((value) => value.toFixed(1)).join(" ")} ${shares}`;
     if (state === pane.drawn) return;
     pane.drawn = state;
 
@@ -181,10 +184,9 @@ function createRig() {
     if (surface.width < bufferWidth) surface.width = bufferWidth;
     if (surface.height < bufferHeight) surface.height = bufferHeight;
 
-    const style = getComputedStyle(canvas);
     const radius = parseFloat(style.borderTopLeftRadius) || 0;
-    const shares = style.getPropertyValue("--glass-outline").trim().split(/\s+/).map(Number);
-    const outline = shares.length >= 6 ? shares : BOX;
+    const numbers = shares.split(/\s+/).map(Number);
+    const outline = numbers.length >= 6 ? numbers : BOX;
     const corners = Array.from(
       { length: Math.min(outline.length / 2, MAX_CORNERS) },
       (_, index): Point => [

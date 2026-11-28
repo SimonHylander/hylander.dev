@@ -1,23 +1,22 @@
 import { tools, toolsMosaic } from "@/content/tools";
-import { cut, type Mosaic } from "@/lib/mosaic";
-import { centroid, round, type Point } from "@/lib/polygon";
+import { cqw, cut, shardStyle, type Mosaic } from "@/lib/mosaic";
+import { centroid } from "@/lib/polygon";
 import { GlassLight } from "./glass";
-
-const cqw = (value: number) => `${+value.toFixed(2)}cqw`;
-const points = (list: readonly Point[]) => list.map(([x, y]) => `${cqw(x)} ${cqw(y)}`);
 
 const layouts = Object.entries<Mosaic>(toolsMosaic).map(([name, mosaic]) => ({
   /** Custom properties of the mosaic at this width, which `.mosaic` in globals.css reads. */
   frame: { [`--${name}-ratio`]: `100 / ${mosaic.height}`, [`--${name}-radius`]: cqw(mosaic.radius) },
   /** The same for each shard, in display order. */
-  shards: cut(mosaic).map(({ box, corners }) => ({
-    [`--${name}-box`]: [box.y, 100 - box.x - box.width, mosaic.height - box.y - box.height, box.x].map(cqw).join(" "),
-    [`--${name}-cut`]: `polygon(${points(round(corners, mosaic.radius)).join(", ")})`,
-    [`--${name}-outline`]: corners
-      .map(([x, y]) => `${+(x / box.width).toFixed(4)} ${+(y / box.height).toFixed(4)}`)
-      .join(" "),
-    [`--${name}-at`]: points([centroid(corners)]).join(),
-  })),
+  shards: cut(mosaic).map((shard) => {
+    const { box, cut, outline } = shardStyle(shard, mosaic.height, mosaic.radius);
+    const [x, y] = centroid(shard.corners);
+    return {
+      [`--${name}-box`]: box,
+      [`--${name}-cut`]: cut,
+      [`--${name}-outline`]: outline,
+      [`--${name}-at`]: `${cqw(x)} ${cqw(y)}`,
+    };
+  }),
 }));
 
 /** "Tools I build with": the heading above a mosaic of glass shards, one shard per tool. */
