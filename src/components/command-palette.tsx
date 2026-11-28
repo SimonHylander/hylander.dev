@@ -107,7 +107,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
         data-requires-js
         aria-haspopup="dialog"
         aria-keyshortcuts={apple ? "Meta+K" : "Control+K"}
-        className="group flex items-center gap-2 rounded-md py-1 pr-1 pl-2.5 text-sm text-muted transition-colors duration-200 ease-out hover:bg-plum-2 hover:text-ink"
+        className="group flex items-center gap-2 rounded-md py-1 pr-1 pl-2.5 text-sm text-muted transition-colors duration-200 ease-out hover:bg-ink/10 hover:text-ink"
       >
         Jump to
         <kbd className="kbd max-sm:hidden" aria-hidden>
@@ -122,7 +122,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
         onClick={(event) => {
           if (event.target === event.currentTarget) close();
         }}
-        className="fixed inset-x-0 top-[12vh] mx-auto my-0 w-[min(34rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line bg-plum-2 p-0 text-ink backdrop:bg-plum/75 open:[animation:palette-in_200ms_var(--ease)] open:backdrop:[animation:fade-in_200ms_var(--ease)]"
+        className="fixed inset-x-0 top-[12vh] mx-auto my-0 w-[min(34rem,calc(100vw-2rem))] glass overflow-hidden rounded-lg p-0 text-ink [--glass-fill:color-mix(in_oklch,var(--plum-3)_72%,transparent)] backdrop:bg-plum/75 open:[animation:palette-in_200ms_var(--ease)] open:backdrop:[animation:fade-in_200ms_var(--ease)]"
       >
         <input
           type="text"
@@ -141,7 +141,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
             setActive(0);
           }}
           onKeyDown={onInputKeyDown}
-          className="w-full border-b border-line bg-transparent px-4 py-3.5 text-base text-ink placeholder:text-muted focus-visible:outline-none"
+          className="w-full border-b border-ink/10 bg-transparent px-4 py-3.5 text-base text-ink placeholder:text-muted focus-visible:outline-none"
         />
 
         <div id={`${id}-list`} role="listbox" aria-label="Commands" className="max-h-[min(22rem,60vh)] overflow-y-auto p-1.5">
@@ -159,7 +159,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
                   aria-selected={index === active}
                   onMouseMove={() => setActive(index)}
                   onClick={() => run(command)}
-                  className="flex cursor-pointer items-center justify-between gap-4 rounded-sm px-2.5 py-2 text-[0.9375rem] aria-selected:bg-plum-3"
+                  className="flex cursor-pointer items-center justify-between gap-4 rounded-sm px-2.5 py-2 text-[0.9375rem] aria-selected:bg-ink/10"
                 >
                   {command.label}
                   {command.kind === "external" && (
@@ -173,7 +173,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
           ))}
         </div>
 
-        <div className="flex gap-4 border-t border-line px-4 py-2 text-meta text-muted max-sm:hidden" aria-hidden>
+        <div className="flex gap-4 border-t border-ink/10 px-4 py-2 text-meta text-muted max-sm:hidden" aria-hidden>
           <span>
             <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> to move
           </span>

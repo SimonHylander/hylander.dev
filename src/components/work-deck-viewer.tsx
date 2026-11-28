@@ -193,7 +193,8 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
         </div>
       </div>
 
-      <div className="relative">
+      {/* Isolated, so the side panel passes under the sticky top bar. */}
+      <div className="relative isolate">
         <ul
           ref={trackRef}
           onPointerDown={(event) => {

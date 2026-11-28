@@ -118,7 +118,7 @@ export function AskBox({ sources }: { sources: SourceId[] }) {
                 setQuestion(suggestion);
                 void ask(suggestion);
               }}
-              className="rounded-sm border border-line bg-plum-2 px-2 py-0.5 text-sm text-muted transition-colors duration-200 ease-out enabled:hover:border-lilac enabled:hover:text-ink disabled:opacity-60"
+              className="glass glass-control rounded-sm px-2 py-0.5 text-sm text-muted enabled:hover:text-ink disabled:opacity-60"
             >
               {suggestion}
             </button>

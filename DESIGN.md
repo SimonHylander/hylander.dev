@@ -72,7 +72,7 @@ components:
     rounded: "{rounded.md}"
     padding: "4px 4px 4px 10px"
   button-ghost-hover:
-    backgroundColor: "{colors.plum-2}"
+    backgroundColor: "oklch(0.93 0.035 306 / 0.1)"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
   kbd:
@@ -88,17 +88,17 @@ components:
     rounded: "{rounded.sm}"
     padding: "2px 8px"
   palette:
-    backgroundColor: "{colors.plum-2}"
+    backgroundColor: "oklch(0.27 0.045 295 / 0.72)"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
     width: "34rem"
   palette-option-active:
-    backgroundColor: "{colors.plum-3}"
+    backgroundColor: "oklch(0.93 0.035 306 / 0.1)"
     textColor: "{colors.ink}"
     rounded: "{rounded.sm}"
     padding: "8px 10px"
   toast:
-    backgroundColor: "{colors.plum-2}"
+    backgroundColor: "oklch(0.27 0.045 295 / 0.72)"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     padding: "8px 14px"
@@ -206,9 +206,9 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 ### Buttons
 
 - **Primary** ("See the work"): lilac fill, plum text, 500, `rounded-md`, 10px by 16px. Hover brightens. One per page.
-- **Outline** ("Get in touch", "Full CV"): 1px line border, ink 500, `rounded-md`. Hover fills plum 2 and the border turns muted.
-- **Glass control** (the deck's ← →): `.glass .glass-control`, 36px square, `rounded-md`, muted text. Hover lifts the fill and turns the text ink. For a button over the sky or over content.
-- **Ghost** (top bar links, "Jump to ⌘K"): muted text, no border, `rounded-md`. Hover fills plum 2 and turns the text ink.
+- **Glass control** ("Get in touch", "Full CV", the deck's ← →, the Ask suggestions): `.glass .glass-control`, `rounded-md`, or `rounded-sm` for a chip. Hover lifts the fill. The secondary button over the sky or over content.
+- **Outline** (inside a pane or a dialog): a 1px border, ink 500, `rounded-md`. On a pane the border is ink at 15% and hover fills ink at 10%. On a flat dialog the border is `line` and hover fills plum 2.
+- **Ghost** (top bar links, "Jump to ⌘K"): muted text, no border, `rounded-md`. Hover fills ink at 10% and turns the text ink.
 - **Small outline** ("Copy" in the footer): 1px line border, mono 13px, `rounded-sm`. Hover turns border and text lilac.
 - Controls that need JavaScript carry `data-requires-js` and are hidden by a `<noscript>` rule.
 
@@ -218,7 +218,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The flat bounded surfaces are the palette and the toast (plum 2, line border, `rounded-lg` and `rounded-md`) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -226,13 +226,13 @@ Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The 
 
 ### Navigation
 
-- **Top bar:** sticky, 64px, solid plum. The SH mark (32px lilac circle, plum 11px semibold text, brightens on hover) links home on the left. On the right: Work, CV and Contact as ghost links, then "Jump to ⌘K", which opens the palette. Work and CV hide below `sm`; the key hint hides below `sm` and reads "Ctrl K" off Apple platforms.
+- **Top bar:** sticky, 64px, a glass bar (`.glass .glass-bar`): plum at 72% over the blur, with no rim or shadow, so the page blurs as it scrolls under it. The SH mark (32px lilac circle, plum 11px semibold text, brightens on hover) links home on the left. On the right: Work, CV and Contact as ghost links, then "Jump to ⌘K", which opens the palette. Work and CV hide below `sm`; the key hint hides below `sm` and reads "Ctrl K" off Apple platforms.
 - **Contact footer** (every page, `#contact`): the contact prompt in Display, the email as a `mailto:` link with a Copy button (toast confirms), then the location and GitHub, LinkedIn and X in muted.
 - **Focus:** every focusable element shows a 2px lilac outline, offset 2px.
 
 ### Command palette (signature)
 
-A native modal `<dialog>` (focus trap, Escape, focus restore). A combobox input over a grouped listbox: Actions, Pages, Projects, Elsewhere. Arrow keys move, Enter runs, a click outside closes. Commands come from `src/lib/commands.ts`, which reads the content modules.
+A native modal `<dialog>` (focus trap, Escape, focus restore), drawn as a pane of glass over the plum 75% backdrop. A combobox input over a grouped listbox: Actions, Pages, Projects, Elsewhere. Arrow keys move, Enter runs, a click outside closes. Commands come from `src/lib/commands.ts`, which reads the content modules.
 
 ### Partner graph (signature)
 
@@ -261,7 +261,7 @@ The first section under `#work`, from `src/components/work-deck.tsx`. A "Project
 
 ### How I work with AI
 
-`src/components/ai-workflow-section.tsx`, script in `src/content/ai-workflow.ts`. The Claim heading and one paragraph beside a plum 2 panel, stacked above it below 1024px so the panel gets the full width. Above two panes, a step counter and a one-line caption say what happens in each of ten steps, about 3 seconds each. The left pane lists Simon's Grok bots, and the bot at work has a plum 3 row highlight. The loop follows one sample change, a dark mode toggle for a settings page, from spec to merge. The right pane has three views. First, T3 Code's thread list, where each bot starts its own thread as it starts work, with its badge, branch and status: Working (lilac, dashed spinner), Done, Pull request, Changes requested, Approved, Merge gate passed or Merged. Next, the T3 Code browser, where the QA engineer tests the settings page at 1280px and then at phone width, with the new row outlined in dashed lilac. Last, the merged pull request on GitHub, with the QA engineer's before and after screenshots. The sample settings page uses only palette tokens, light before (ink) and dark after (plum), and is sized in em so the preview and the screenshots share one component. The bots are open-bot-avatar avatars, 40px, with blob bodies after Simon's Grok app and colors matched to the plum lightness. The engineering manager, who hands out the work, takes lilac. A bot waiting for work is dimmed and idles, a working bot runs the library's working state, a bot waiting on another uses the waiting state, and a finished bot idles happy. The server renders a flat still of each bot, which the live avatar replaces. The loop runs only on screen, with the tab in front and motion allowed, and a "Pause the loop" button sits below the panel. The server, no-JS and reduced-motion state is the last step, the merged pull request.
+`src/components/ai-workflow-section.tsx`, script in `src/content/ai-workflow.ts`. The Claim heading and one paragraph beside a glass panel with a light, stacked above it below 1024px so the panel gets the full width. Above two panes, a step counter and a one-line caption say what happens in each of ten steps, about 3 seconds each. The left pane lists Simon's Grok bots, and the bot at work has a row highlight of ink at 10%. The loop follows one sample change, a dark mode toggle for a settings page, from spec to merge. The right pane has three views. First, T3 Code's thread list, where each bot starts its own thread as it starts work, with its badge, branch and status: Working (lilac, dashed spinner), Done, Pull request, Changes requested, Approved, Merge gate passed or Merged. Next, the T3 Code browser, where the QA engineer tests the settings page at 1280px and then at phone width, with the new row outlined in dashed lilac. Last, the merged pull request on GitHub, with the QA engineer's before and after screenshots. The sample settings page uses only palette tokens, light before (ink) and dark after (plum), and is sized in em so the preview and the screenshots share one component. The bots are open-bot-avatar avatars, 40px, with blob bodies after Simon's Grok app and colors matched to the plum lightness. The engineering manager, who hands out the work, takes lilac. A bot waiting for work is dimmed and idles, a working bot runs the library's working state, a bot waiting on another uses the waiting state, and a finished bot idles happy. The server renders a flat still of each bot, which the live avatar replaces. The loop runs only on screen, with the tab in front and motion allowed, and a "Pause the loop" button sits below the panel. The server, no-JS and reduced-motion state is the last step, the merged pull request.
 
 ### Glass
 
@@ -271,6 +271,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | --- | --- | --- |
 | Pane | `.glass` | A card, a panel, a popover. |
 | Control | `.glass .glass-control` | A button or a chip that sits over the sky or over content. |
+| Bar | `.glass .glass-bar` | A bar across the page, such as the top bar. |
 | Well | `.glass-well` | A darker recess inside a pane, such as an artifact preview. |
 | Light | `<canvas class="glass-light">` | The lit edge of a pane, drawn by a shader. |
 
@@ -283,8 +284,9 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 <button class="glass glass-control rounded-md">→</button>
 ```
 
-- **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim lit from the upper left, like the sky. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL. The pane takes its radius from a `rounded-*` utility and sets `position: relative`, which a position utility overrides.
+- **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim inside the edge: ink at 10% all the way round, lit from the upper left, like the sky. The pane has no border, so `overflow: hidden` does not cut the rim. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL. The pane takes its radius from a `rounded-*` utility and sets `position: relative`, which a position utility overrides.
 - **Control** (`.glass-control`, with `.glass`): a 10px blur, a 4px edge and no shadow. A link or button lifts to plum 3 at 72% on hover and sinks to plum 2 at 60% when pressed. Text is muted, ink on hover. A control has no light of its own.
+- **Bar** (`.glass-bar`, with `.glass`): plum at 72% in place of the plum 3 tint, so text that scrolls under it stays quiet, with no rim and no shadow.
 - **Well** (`.glass-well`): plum at 64% with a hairline of ink at 7%, for content that needs a dark ground.
 - **Light** (`.glass-light`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. In React, render `<GlassLight />`. Anywhere else, call `lightGlass(canvas)` and keep the function it returns to stop it.
 - **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer. A pane leans only if its CSS reads them.
@@ -299,6 +301,8 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | `--glass-shadow` | 28px down, 56px blur, pulled in 28px | The shadow. |
 | `--glass-blur` | 18px | The backdrop blur. |
 | `--glass-edge` | 10px | The width of the rounded edge the light draws. |
+
+**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
 
 **Using glass.**
 

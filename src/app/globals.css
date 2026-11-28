@@ -177,20 +177,21 @@
    */
   .glass {
     position: relative;
-    border: 1px solid transparent;
     background: var(--glass-fill);
     box-shadow: var(--glass-shadow);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
     backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
 
-    /* A 1px ring, lit from the upper left like the sky. */
+    /* A 1px ring inside the edge: faint all the way round, and lit from the upper left like the sky. */
     &::before {
       content: "";
       position: absolute;
-      inset: -1px;
+      inset: 0;
       border-radius: inherit;
       padding: 1px;
-      background: linear-gradient(140deg, var(--glass-rim), transparent 45%, transparent 70%, var(--glass-rim) 130%);
+      background:
+        linear-gradient(140deg, var(--glass-rim), transparent 45%, transparent 70%, var(--glass-rim) 130%),
+        color-mix(in oklch, var(--ink) 10%, transparent);
       mask:
         linear-gradient(black, black) content-box exclude,
         linear-gradient(black, black);
@@ -208,9 +209,9 @@
   /* The light is a reflection on the front of the pane, so it lies over the content. */
   .glass-light {
     position: absolute;
-    inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
+    inset: 0;
+    width: 100%;
+    height: 100%;
     border-radius: inherit;
     pointer-events: none;
     opacity: 0;
@@ -238,6 +239,19 @@
     }
     &:is(a, button):active {
       --glass-fill: color-mix(in oklch, var(--plum-2) 60%, transparent);
+    }
+  }
+
+  /*
+   * Glass as a bar across the page, with `.glass`: a plum tint, so what scrolls under it stays
+   * quiet, and no rim or shadow.
+   */
+  .glass-bar {
+    --glass-fill: color-mix(in oklch, var(--plum) 72%, transparent);
+    --glass-shadow: none;
+
+    &::before {
+      content: none;
     }
   }
 
