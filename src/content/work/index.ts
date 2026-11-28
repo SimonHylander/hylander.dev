@@ -10,11 +10,11 @@ import * as uppgraderingspaket from "./uppgraderingspaket.mdx";
  * Registration order is the order on the home page and in the prev/next links.
  */
 export const work = defineCollection(caseStudySchema, {
+  proposales,
   "treddy-se": treddySe,
   "byggdagboken-migration": byggdagbokenMigration,
   "ai-code-review": aiCodeReview,
   uppgraderingspaket,
-  proposales,
 });
 
 export type CaseStudy = (typeof work.entries)[number];
