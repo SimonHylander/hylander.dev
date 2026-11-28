@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AiWorkflowSection } from "@/components/ai-workflow-section";
 import { AskSection } from "@/components/ask-section";
 import { CareerTimeline } from "@/components/career-timeline";
+import { GlassLight } from "@/components/glass";
 import { Sky } from "@/components/sky";
 import { ActivityHeatmapSlot } from "@/components/slots";
 import { ToolsSection } from "@/components/tools-section";
@@ -9,6 +10,12 @@ import { WorkDeck } from "@/components/work-deck";
 import { profile } from "@/content/profile";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// The hero's two panes of glass. The lilac arrow is the action on the accent phrase.
+const heroActions = [
+  { href: "#work", label: "See the work", arrow: "text-lilac" },
+  { href: "#contact", label: "Get in touch", arrow: "text-muted" },
+] as const;
 
 // Section order follows the content map in PRODUCT.md. Contact is the footer, on every page.
 export default function HomePage() {
@@ -34,17 +41,25 @@ export default function HomePage() {
               Working on growth and integrations at {currentJob.company}
             </span>
           </p>
-          <p className="reveal mt-9 flex flex-wrap gap-3 [--reveal-step:3]">
-            <a
-              href="#work"
-              className="rounded-md bg-lilac px-4 py-2.5 font-medium text-plum transition-[filter] duration-200 ease-out hover:brightness-110"
-            >
-              See the work
-            </a>
-            <a href="#contact" className="glass glass-control rounded-md px-4 py-2.5 font-medium">
-              Get in touch
-            </a>
-          </p>
+          <div className="mt-10 grid max-w-xl grid-cols-2 gap-3">
+            {heroActions.map(({ href, label, arrow }) => (
+              <a
+                key={href}
+                href={href}
+                className="reveal group glass flex min-h-28 flex-col justify-between rounded-lg p-4 [--reveal-step:3] sm:min-h-36 sm:p-5"
+              >
+                <GlassLight />
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className={`size-5 self-end fill-none stroke-current stroke-2 transition-transform duration-300 ease-out [stroke-linecap:round] [stroke-linejoin:round] group-hover:translate-y-0.5 ${arrow}`}
+                >
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
+                <span className="text-lg font-medium sm:text-xl">{label}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 

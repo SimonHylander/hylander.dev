@@ -3,7 +3,7 @@ import { currentJob } from "./career";
 const role = "Senior Software Engineer";
 const location = "Stockholm";
 /** The home page hero. The accent part renders in lilac. */
-const headline = { lead: "Just let me", accent: "cook." };
+const headline = { lead: "Always", accent: "cooking." };
 /** What Simon builds, in one line. Metadata, the OG image, the CV and Ask use it through `positioning`. */
 const pitch = "I build integration platforms, web apps and AI tools.";
 
