@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { channels, painter } from "@/lib/shader";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
@@ -8,12 +9,6 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 const PIXEL_BUDGET = 1_400_000;
 /** Clouds move slowly, so 30 frames a second is enough. */
 const FRAME_MS = 1000 / 30;
-
-const vertex = /* glsl */ `
-attribute vec2 corner;
-void main() {
-  gl_Position = vec4(corner, 0.0, 1.0);
-}`;
 
 const fragment = /* glsl */ `
 precision highp float;
@@ -150,24 +145,6 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-/** Resolves a CSS color to 0..1 sRGB channels by painting one pixel with it. */
-function channels(color: string) {
-  const context = document.createElement("canvas").getContext("2d");
-  if (!context) return [0, 0, 0] as const;
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
-  return [r / 255, g / 255, b / 255] as const;
-}
-
-function compile(gl: WebGLRenderingContext, type: GLenum, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  return shader;
-}
-
 /**
  * The home page sky: a bank of night cumulus drifting behind the content, drawn by a fragment
  * shader in the plum tokens. It is clear at the top, at full strength behind the hero and the
@@ -182,24 +159,14 @@ export function Sky() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const gl = canvas?.getContext("webgl", { antialias: false, powerPreference: "low-power" });
+    const gl = canvas?.getContext("webgl", {
+      antialias: false,
+      powerPreference: "low-power",
+    });
     if (!canvas || !gl) return;
 
-    const program = gl.createProgram();
-    const shaders = [compile(gl, gl.VERTEX_SHADER, vertex), compile(gl, gl.FRAGMENT_SHADER, fragment)];
-    for (const shader of shaders) if (shader) gl.attachShader(program, shader);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
-
-    // One triangle that covers the canvas.
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const corner = gl.getAttribLocation(program, "corner");
-    gl.enableVertexAttribArray(corner);
-    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-
-    const uniform = (name: string) => gl.getUniformLocation(program, name);
+    const uniform = painter(gl, fragment);
+    if (!uniform) return;
     const token = (name: string) => channels(getComputedStyle(canvas).getPropertyValue(name));
     gl.uniform3f(uniform("u_sky"), ...token("--plum"));
     gl.uniform3f(uniform("u_shade"), ...token("--plum-2"));

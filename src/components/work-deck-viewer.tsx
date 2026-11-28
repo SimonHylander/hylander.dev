@@ -12,6 +12,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { CaseStudySlug } from "@/content/work";
+import { GlassLight } from "./glass";
 
 type Item = {
   slug: CaseStudySlug;
@@ -213,7 +214,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
           }}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          className="mx-[calc(50%-50vw)] mt-8 [scrollbar-width:none] max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-5 max-md:overflow-x-auto max-md:px-[calc(50%-min(10.5rem,39vw))] max-md:py-6 md:relative md:mt-6 md:[perspective:1800px] md:h-[36rem] md:[mask-image:linear-gradient(to_bottom,transparent,black_4rem)] md:cursor-grab md:overflow-hidden md:select-none md:active:cursor-grabbing"
+          className="mx-[calc(50%-50vw)] mt-8 [scrollbar-width:none] max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-5 max-md:overflow-x-auto max-md:px-[calc(50%-min(10.5rem,39vw))] max-md:py-6 md:relative md:mt-6 md:[perspective:1800px] md:h-[36rem] md:cursor-grab md:overflow-hidden md:select-none md:active:cursor-grabbing"
         >
           {items.map((item, index) => (
             <li key={item.slug} style={{ "--i": index }} className="deck-card helix-card flex shrink-0 snap-center">
@@ -228,8 +229,9 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
                   // Keyboard focus brings the card forward. A click decides that itself in onCardClick.
                   if (matchMedia(helixQuery).matches && event.currentTarget.matches(":focus-visible")) turnTo(index);
                 }}
-                className="group flex w-[min(21rem,78vw)] flex-col rounded-lg border border-line bg-plum-2 p-3 transition-colors duration-200 ease-out hover:border-muted"
+                className="glass group flex w-[min(21rem,78vw)] flex-col rounded-lg p-3"
               >
+                <GlassLight />
                 {item.card}
               </Link>
             </li>
@@ -238,8 +240,9 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
 
         <aside
           aria-label="Case study in front"
-          className="absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg border border-line bg-plum-2 p-5 max-md:hidden"
+          className="glass absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg p-5 max-md:hidden"
         >
+          <GlassLight />
           <div key={items[front]?.slug} className="[animation:fade-in_240ms_var(--ease)]">
             {items[front]?.summary}
           </div>
@@ -249,7 +252,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
               type="button"
               data-requires-js
               onClick={() => show(front)}
-              className="rounded-md border border-line px-3.5 py-2 text-sm font-medium transition-colors duration-200 ease-out hover:border-muted hover:bg-plum-3"
+              className="rounded-md border border-ink/15 px-3.5 py-2 text-sm font-medium transition-colors duration-200 ease-out hover:border-ink/35 hover:bg-ink/10"
             >
               Open ↗
             </button>
