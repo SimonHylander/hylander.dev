@@ -102,7 +102,11 @@ function PageAnalytics() {
     // A 404 matches only the root, which has no path of its own.
     select: ({ location, matches }) => {
       const match = matches.at(-1);
-      if (!match || match.routeId === "__root__") return { path: location.pathname, route: location.pathname };
+      // A 404 reports its own path, as Next's adapter did: an unmatched URL, a slug the loader rejected, or
+      // a missing page under a real one such as /work/treddy-se/nope.
+      if (!match || match.routeId === "__root__" || matches.some(({ status, _notFound }) => status === "notFound" || _notFound)) {
+        return { path: location.pathname, route: location.pathname };
+      }
       return { path: match.pathname, route: match.fullPath.replace(/\$(\w+)/g, "[$1]") };
     },
   });

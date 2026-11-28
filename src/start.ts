@@ -4,6 +4,8 @@ import { retiredPaths } from "@/lib/redirects";
 /** Paths that take methods other than GET and HEAD. Every other path is a page, file or image. */
 const writablePaths = /^\/(api\/ask|_serverFn\/)/;
 
+const methodNotAllowed = () => new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+
 const permanentRedirect = (location: string) => new Response(null, { status: 308, headers: { Location: location } });
 
 /**
@@ -25,9 +27,10 @@ const nextHttp = createMiddleware().server(async ({ request, next }) => {
   if (retired) return permanentRedirect(retired + search);
 
   if (request.method === "GET" || request.method === "HEAD" || writablePaths.test(pathname)) return next();
+  // The home page always exists, and its loader calls GitHub, so it answers without rendering.
+  if (pathname === "/") return methodNotAllowed();
   const result = await next();
-  if (result.response.status === 404) return result;
-  return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  return result.response.status === 404 ? result : methodNotAllowed();
 });
 
 // Defining a start instance replaces the default request middleware, so the CSRF check is added back.
