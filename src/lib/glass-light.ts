@@ -1,3 +1,4 @@
+import { inset, type Point } from "./polygon";
 import { channels, painter } from "./shader";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
@@ -6,13 +7,19 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 const MAX_RATIO = 2;
 /** Share of the remaining distance the light covers each frame as it follows the pointer. */
 const FOLLOW = 0.16;
+/** Most corners a pane can have. The shader walks this many edges for every pixel. */
+const MAX_CORNERS = 8;
+/** A pane without `--glass-outline` is its whole box. */
+const BOX = [0, 0, 1, 0, 1, 1, 0, 1];
 
 const fragment = /* glsl */ `
 precision highp float;
+#define CORNERS ${MAX_CORNERS}
 
 uniform vec2 u_size;     // pane size in CSS px
 uniform float u_ratio;   // buffer px per CSS px
 uniform float u_radius;  // corner radius in CSS px
+uniform vec2 u_centres[CORNERS]; // centre of each rounded corner from the pane centre, in CSS px, clockwise
 uniform float u_edge;    // width of the rounded edge in CSS px
 uniform vec2 u_place;    // pane centre from the viewport centre, in screen px
 uniform vec2 u_scale;    // screen px per pane px: below 1 when the pane is turned or far away
@@ -21,10 +28,27 @@ uniform vec2 u_pointer;  // pointer from the viewport centre, in screen px
 uniform float u_reach;   // 0..1 strength of the pointer's light
 uniform vec3 u_ink;
 
-// Distance to the outline of the pane, negative inside.
-float outline(vec2 p) {
-  vec2 q = abs(p) - 0.5 * u_size + u_radius;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
+// The outline of the pane is every point u_radius away from the polygon of corner centres. Returns
+// the direction that faces out of the pane at p, then the distance to the outline, negative inside.
+vec3 outline(vec2 p) {
+  float nearest = 1e9;
+  vec2 away = vec2(0.0);
+  float side = -1.0;
+  vec2 a = u_centres[CORNERS - 1];
+  for (int i = 0; i < CORNERS; i++) {
+    vec2 b = u_centres[i];
+    vec2 edge = b - a;
+    vec2 from = p - a;
+    vec2 off = from - edge * clamp(dot(from, edge) / max(dot(edge, edge), 0.0001), 0.0, 1.0);
+    if (dot(off, off) < nearest) {
+      nearest = dot(off, off);
+      away = off;
+    }
+    // Outside a convex polygon, p is to the left of at least one edge.
+    if (edge.x * from.y - edge.y * from.x < 0.0) side = 1.0;
+    a = b;
+  }
+  return vec3(side * normalize(away + 0.00001), side * sqrt(nearest) - u_radius);
 }
 
 // The two sides of lilac. The edge of the pane splits the light between them.
@@ -33,11 +57,9 @@ const vec3 PINK = vec3(1.0, 0.68, 0.9);
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x / u_ratio, u_size.y - gl_FragCoord.y / u_ratio) - 0.5 * u_size;
-  float d = outline(p);
-  vec2 nudge = vec2(0.5, 0.0);
-  vec2 outward = normalize(
-    vec2(outline(p + nudge.xy) - outline(p - nudge.xy), outline(p + nudge.yx) - outline(p - nudge.yx)) + 0.00001
-  );
+  vec3 edge = outline(p);
+  vec2 outward = edge.xy;
+  float d = edge.z;
   float cover = clamp(0.5 - d * u_ratio, 0.0, 1.0);
   float depth = -d;
   // 1 at the outline, falling to 0 where the rounded edge meets the flat face.
@@ -109,6 +131,7 @@ function createRig() {
     size: uniform("u_size"),
     ratio: uniform("u_ratio"),
     radius: uniform("u_radius"),
+    centres: uniform("u_centres"),
     edge: uniform("u_edge"),
     place: uniform("u_place"),
     scale: uniform("u_scale"),
@@ -159,10 +182,25 @@ function createRig() {
     if (surface.height < bufferHeight) surface.height = bufferHeight;
 
     const style = getComputedStyle(canvas);
+    const radius = parseFloat(style.borderTopLeftRadius) || 0;
+    const shares = style.getPropertyValue("--glass-outline").trim().split(/\s+/).map(Number);
+    const outline = shares.length >= 6 ? shares : BOX;
+    const corners = Array.from(
+      { length: Math.min(outline.length / 2, MAX_CORNERS) },
+      (_, index): Point => [
+        ((outline[index * 2] ?? 0) - 0.5) * width,
+        ((outline[index * 2 + 1] ?? 0) - 0.5) * height,
+      ],
+    );
+    const centres = inset(corners, () => radius);
+    // Spare slots repeat the last centre, which adds edges of no length.
+    const last = centres.at(-1) ?? [0, 0];
+    const slots = Array.from({ length: MAX_CORNERS }, (_, index) => centres[index] ?? last);
     gl.viewport(0, 0, bufferWidth, bufferHeight);
     gl.uniform2f(at.size, width, height);
     gl.uniform1f(at.ratio, ratio);
-    gl.uniform1f(at.radius, parseFloat(style.borderTopLeftRadius) || 0);
+    gl.uniform1f(at.radius, radius);
+    gl.uniform2fv(at.centres, slots.flat());
     gl.uniform1f(at.edge, parseFloat(style.getPropertyValue("--glass-edge")) || 8);
     gl.uniform2f(at.place, place[0] ?? 0, place[1] ?? 0);
     gl.uniform2f(at.scale, box.width / width, box.height / height);
@@ -246,6 +284,10 @@ let rig: ReturnType<typeof createRig> | undefined;
 /**
  * Lights a pane of glass: `canvas` is the `.glass-light` canvas inside a `.glass` surface
  * (globals.css), as a direct child. Returns a function that stops it, or undefined without WebGL.
+ *
+ * The surface is its box with rounded corners, or the convex polygon in its `--glass-outline`: the
+ * corners clockwise, as x and y shares of the box, with at most 8 corners. Both take their corner
+ * radius from `border-radius`.
  *
  * A fragment shader draws the surface's rounded edge catching two lights, the moon of the home
  * page sky and the pointer, with a prism fringe and a thin-film tint on the highlights, and a soft

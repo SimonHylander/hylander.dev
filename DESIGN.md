@@ -218,7 +218,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the tools mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -257,7 +257,11 @@ The first section under `#work`, from `src/components/work-deck.tsx`. A "Project
 
 ### Tools I build with
 
-`src/components/tools-section.tsx`, data in `src/content/tools.ts`. The Claim heading beside a list in 3 columns (2 below `sm`). One 56px hairline row per tool: the mark at 20px in muted, then the name at 16px 500. The rows are static, with no hover state. Marks are single-path SVGs in `currentColor`, so no brand colors enter the palette.
+`src/components/tools-section.tsx`, data and layouts in `src/content/tools.ts`. The Claim heading above a mosaic: one rectangle, the full width of the page, cut into nine glass shards, one per tool. Each shard is a convex polygon with rounded corners and a light, and holds the mark (32px, 40px from `lg`, muted) above the name (500, 16px, 18px from `lg`), centred on the middle of the shard. Marks are single-path SVGs in `currentColor`, so no brand colors enter the palette.
+
+- **Cut.** `cut()` in `src/lib/mosaic.ts` cuts a rectangle into rows of shards with slanted cuts and seams that zigzag between rows, then takes half the gap off each side of a cut. `toolsMosaic` holds three layouts: four rows below `sm`, three from `sm`, two from `lg`. Lengths are in cqw, so the mosaic scales with its width.
+- **Pointer.** A shard turns up to 7° to face the pointer, and its neighbours turn less. The shard under the pointer lifts its fill to plum 3 at 78%, grows 3% and turns its mark ink. The shards are not links.
+- **Without JavaScript or WebGL** each shard is its tint with a wash of ink from the upper left. Under reduced motion nothing turns or grows.
 
 ### How I work with AI
 
@@ -272,6 +276,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | Pane | `.glass` | A card, a panel, a popover. |
 | Control | `.glass .glass-control` | A button or a chip that sits over the sky or over content. |
 | Bar | `.glass .glass-bar` | A bar across the page, such as the top bar. |
+| Shard | `.glass .glass-shard` | A pane cut to a convex polygon, such as a tool in the mosaic. |
 | Well | `.glass-well` | A darker recess inside a pane, such as an artifact preview. |
 | Light | `<canvas class="glass-light">` | The lit edge of a pane, drawn by a shader. |
 
@@ -287,6 +292,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 - **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim inside the edge: ink at 10% all the way round, lit from the upper left, like the sky. The pane has no border, so `overflow: hidden` does not cut the rim. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL. The pane takes its radius from a `rounded-*` utility and sets `position: relative`, which a position utility overrides.
 - **Control** (`.glass-control`, with `.glass`): a 10px blur, a 4px edge and no shadow. A link or button lifts to plum 3 at 72% on hover and sinks to plum 2 at 60% when pressed. Text is muted, ink on hover. A control has no light of its own.
 - **Bar** (`.glass-bar`, with `.glass`): plum at 72% in place of the plum 3 tint, so text that scrolls under it stays quiet, with no rim and no shadow.
+- **Shard** (`.glass-shard`, with `.glass`): a pane cut to a convex polygon of at most 8 corners. Set `clip-path` to the cut and `--glass-outline` to the corners before rounding, clockwise, as x and y shares of the pane's box. The light then follows the polygon, with corners rounded by `border-radius`. `round()` in `src/lib/polygon.ts` makes the cut from the same corners. A shard has no shadow, because the cut would clip it, and its still state is a wash of ink at 12% from the upper left in place of the rim.
 - **Well** (`.glass-well`): plum at 64% with a hairline of ink at 7%, for content that needs a dark ground.
 - **Light** (`.glass-light`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. In React, render `<GlassLight />`. Anywhere else, call `lightGlass(canvas)` and keep the function it returns to stop it.
 - **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer. A pane leans only if its CSS reads them.
@@ -301,8 +307,9 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | `--glass-shadow` | 28px down, 56px blur, pulled in 28px | The shadow. |
 | `--glass-blur` | 18px | The backdrop blur. |
 | `--glass-edge` | 10px | The width of the rounded edge the light draws. |
+| `--glass-outline` | none | The corners of a shard. Without it the light follows the pane's box. |
 
-**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
+**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The nine tools (shards with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
 
 **Using glass.**
 
