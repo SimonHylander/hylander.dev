@@ -1,10 +1,10 @@
 export const metadata = {
-  title: "Integration core at Proposales",
+  title: "A hexagonal integration core",
   summary:
-    "My team rebuilt how Proposales builds hospitality integrations: a hexagonal core with a shared domain model, and one adapter per external system.",
+    "My team rebuilt how we build hospitality integrations: a hexagonal core with a shared domain model, and one adapter per external system.",
   date: "2026-11-28",
   pillar: "integrations",
-  tagline: "A hexagonal core for hospitality integrations",
+  tagline: "One domain model for every hospitality integration",
   company: "Proposales",
   role: "Full Stack Engineer, Growth / Integrations",
   period: { start: "2026-02" },
@@ -14,15 +14,15 @@ export const metadata = {
 
 ## Context
 
-Proposales builds sales automation for hotels. I work on the team that builds and maintains the product's most important integrations with hospitality systems.
+I work on a team that builds and maintains the most important integrations in a sales product for hotels. Each integration connects the product to an external hospitality system.
 
 ## Problem
 
-The integrations had become tightly coupled to the platform and hard to maintain. The codebase also showed the usual cost of a startup moving fast: tangled code that was hard to reason about and few shared design patterns or principles. Once agents started working in the codebase, these problems surfaced at an alarming pace.
+The integrations had become tightly coupled to the platform and hard to maintain. The codebase also showed the usual cost of moving fast: tangled code that was hard to reason about and few shared design patterns or principles. Once agents started working in the codebase, these problems surfaced at an alarming pace.
 
 **Integrations leaked into the platform.** Each integration pushed its own domain details and wire shapes into the platform, so the platform had to know how every external system worked.
 
-**New consumers hit the same problems.** Agents multiplied what we could build, and the company wanted more products on top of the platform and its integrations. Existing applications, AI pipelines and MCP servers all tried to build on the platform, and each one ran into the same pitfalls and inconsistencies.
+**New consumers hit the same problems.** Agents multiplied what we could build, so we wanted more products on top of the platform and its integrations. Existing applications, AI pipelines and MCP servers all tried to build on the platform, and each one ran into the same pitfalls and inconsistencies.
 
 ## My role
 
