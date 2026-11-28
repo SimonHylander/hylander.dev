@@ -13,7 +13,7 @@ pnpm build      # production build, without drafts
 VITE_SHOW_DRAFTS=1 pnpm build  # production build with drafts, to check them before publishing
 pnpm start      # serve the production build
 pnpm lint       # ESLint
-pnpm typecheck  # route tree + tsc
+pnpm typecheck  # tsc; pnpm dev and pnpm build regenerate src/routeTree.gen.ts
 pnpm test       # node --test on src/**/*.test.ts
 ```
 

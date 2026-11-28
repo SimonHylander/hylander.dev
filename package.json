@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "pnpm typecheck && vite build",
+    "build": "vite build && tsc --noEmit",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local --env-file-if-exists=.env.production.local .output/server/index.mjs",
     "lint": "eslint .",
-    "typecheck": "tsr generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
     "format": "prettier --write ."
   },
@@ -43,7 +43,6 @@
     "@mdx-js/rollup": "3.1.1",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/eslint-plugin-router": "1.162.0",
-    "@tanstack/router-cli": "1.168.0",
     "@types/mdx": "2.0.14",
     "@types/node": "^24.19.2",
     "@types/react": "19.3.0",
