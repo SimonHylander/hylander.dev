@@ -23,7 +23,7 @@ const layouts = (["narrow", "medium", "wide"] as const).map((name) => {
     /** The same for each shard, which `.career-cell` reads. */
     cells: grow(mosaic).map((shard) =>
       Object.fromEntries(
-        Object.entries(cellStyle(shard, mosaic, narrowest[name], false)).map(([property, value]) => [
+        Object.entries(cellStyle(shard, mosaic, narrowest[name], 0)).map(([property, value]) => [
           `--${name}-${property}`,
           value,
         ]),
