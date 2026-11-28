@@ -20,24 +20,30 @@ const TEXT = { closed: 96, open: 176, margin: 20, widest: 300, note: 200 };
 const RING = 3;
 /** How far the ring layer reaches past the shard's box, in units. It must exceed the ring. */
 const RING_REACH = 1;
-/** Share of the remaining weight a shard gains or loses each frame. */
-const FOLLOW = 0.16;
+/**
+ * Stiffness of the spring that moves a shard's weight, per second. The spring is critically damped,
+ * so a shard starts from rest, never overshoots and settles in about 6.6 / SPRING seconds.
+ */
+const SPRING = 11;
+/** Rows tried per unit when placing the text, so the text glides as the shard grows. */
+const ROWS = 20;
 
 /**
  * The custom properties of one shard: its box, cut and outline, the focus ring cut, where its
- * text goes, and whether the highlight fits. `unit` is CSS px per unit, from the width of the mosaic. Names have no leading dashes.
+ * text goes, and whether the highlight fits. `unit` is CSS px per unit, from the width of the mosaic.
+ * `growth` runs from 0 when the shard is closed to 1 when it is open, and the text box grows with it.
+ * Names have no leading dashes.
  */
-export function cellStyle(shard: Shard, { height, radius }: SeededMosaic, unit: number, open: boolean) {
+export function cellStyle(shard: Shard, { height, radius }: SeededMosaic, unit: number, growth: number) {
   const { box, cut, outline } = shardStyle(shard, height, radius);
   const ring = RING / unit;
   const margin = TEXT.margin / unit;
   const fit = (height: number) => {
-    const { top, left, right } = widest(shard.corners, height / unit, margin);
+    const { top, left, right } = widest(shard.corners, height / unit, margin, 1 / ROWS);
     return { top, left: left + margin, width: Math.min(right - left - 2 * margin, TEXT.widest / unit) };
   };
-  const roomy = open ? fit(TEXT.open) : undefined;
-  const note = roomy !== undefined && roomy.width * unit >= TEXT.note;
-  const room = note ? roomy : fit(TEXT.closed);
+  const note = growth > 0 && fit(TEXT.open).width * unit >= TEXT.note;
+  const room = fit(note ? TEXT.closed + (TEXT.open - TEXT.closed) * growth : TEXT.closed);
   return {
     box,
     cut,
@@ -66,8 +72,9 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 export function growMosaic(list: HTMLElement, layouts: Layouts) {
   const cells = [...list.children].filter((cell) => cell instanceof HTMLElement);
   const extra = cells.map(() => 0);
+  const speed = cells.map(() => 0);
   const motion = matchMedia(reducedMotion);
-  let [hovered, focused, frame] = [-1, -1, 0];
+  let [hovered, focused, frame, then] = [-1, -1, 0, 0];
 
   const layout = () => layouts[matchMedia(wide).matches ? "wide" : matchMedia(medium).matches ? "medium" : "narrow"];
   const open = () => (hovered >= 0 ? hovered : focused);
@@ -77,20 +84,26 @@ export function growMosaic(list: HTMLElement, layouts: Layouts) {
     const unit = list.clientWidth / 100;
     if (unit === 0) return;
     grow(current, extra).forEach((shard, index) => {
-      const style = cellStyle(shard, current, unit, index === open());
+      const style = cellStyle(shard, current, unit, Math.min(1, (extra[index] ?? 0) / current.open));
       for (const [name, value] of Object.entries(style)) cells[index]?.style.setProperty(`--${name}`, value);
     });
   };
 
-  const tick = () => {
+  /** Steps each weight's spring to `now`, from the exact solution of a critically damped spring. */
+  const tick = (now: number) => {
     frame = 0;
-    const follow = motion.matches ? 1 : FOLLOW;
+    const dt = Math.min(Math.max(now - then, 0) / 1000, 0.1);
+    then = now;
     let moving = false;
     extra.forEach((weight, index) => {
       const target = index === open() ? layout().open : 0;
-      const next = weight + (target - weight) * follow;
-      extra[index] = Math.abs(target - next) < 0.05 ? target : next;
-      moving ||= extra[index] !== target;
+      const [away, velocity] = [weight - target, speed[index] ?? 0];
+      const push = (velocity + SPRING * away) * dt;
+      const decay = Math.exp(-SPRING * dt);
+      const settled = motion.matches || (Math.abs(away) < 0.05 && Math.abs(velocity) < 0.5);
+      extra[index] = settled ? target : target + (away + push) * decay;
+      speed[index] = settled ? 0 : (velocity - SPRING * push) * decay;
+      moving ||= !settled;
     });
     paint();
     if (moving) frame = requestAnimationFrame(tick);
@@ -98,7 +111,9 @@ export function growMosaic(list: HTMLElement, layouts: Layouts) {
 
   const update = () => {
     cells.forEach((cell, index) => cell.toggleAttribute("data-open", index === open()));
-    frame ||= requestAnimationFrame(tick);
+    if (frame) return;
+    then = performance.now();
+    frame = requestAnimationFrame(tick);
   };
 
   const controller = new AbortController();
