@@ -1,0 +1,49 @@
+export const metadata = {
+  title: "Integration core at Proposales",
+  summary:
+    "My team rebuilt how Proposales builds hospitality integrations: a hexagonal core with a shared domain model, and one adapter per external system.",
+  date: "2026-11-28",
+  pillar: "integrations",
+  tagline: "A hexagonal core for hospitality integrations",
+  company: "Proposales",
+  role: "Full Stack Engineer, Growth / Integrations",
+  period: { start: "2026-02" },
+  // TODO(simon): add the languages, frameworks and the external systems the adapters connect to.
+  stack: [],
+};
+
+## Context
+
+Proposales builds sales automation for hotels. I work on the team that builds and maintains the product's most important integrations with hospitality systems.
+
+## Problem
+
+The integrations had become tightly coupled to the platform and hard to maintain. The codebase also showed the usual cost of a startup moving fast: tangled code that was hard to reason about and few shared design patterns or principles. Once agents started working in the codebase, these problems surfaced at an alarming pace.
+
+**Integrations leaked into the platform.** Each integration pushed its own domain details and wire shapes into the platform, so the platform had to know how every external system worked.
+
+**New consumers hit the same problems.** Agents multiplied what we could build, and the company wanted more products on top of the platform and its integrations. Existing applications, AI pipelines and MCP servers all tried to build on the platform, and each one ran into the same pitfalls and inconsistencies.
+
+## My role
+
+{/* TODO(simon): What you owned in the rebuild, who you worked with, and how the work was split between your team and the platform team. */}
+
+## Decisions
+
+### Rebuild instead of patch
+
+We decided to break things down and rethink the approach from the start. The platform team redesigned the platform so that any integration or app could build on it. My team rebuilt how we build integrations, starting with a core that any external hospitality system can extend.
+
+### Model the domain first
+
+We approached the rebuild with domain-driven design, which made it straightforward to break down the pieces we would need. Once the base requirements were sketched out, a hexagonal architecture was the clear fit.
+
+### A hexagonal core with one adapter per integration
+
+The application core holds a generic domain model that each integration extends for its own needs. Each integration lives in its own adapter and translates into the shared domain language. An anti-corruption layer in each adapter keeps integration specifics out of the core.
+
+{/* TODO(simon): A diagram of the core, the ports and the adapters, and an example of what one adapter translates. */}
+
+## Result
+
+{/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}
