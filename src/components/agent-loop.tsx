@@ -18,6 +18,7 @@ import {
   type View,
 } from "@/content/ai-workflow";
 import { tools } from "@/content/tools";
+import { GlassLight } from "./glass";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 const lastStep = steps.length - 1;
@@ -166,13 +167,13 @@ function SettingsPage({ after, checking = false, className }: { after: boolean; 
 
 function ThreadList({ statuses }: { statuses: Partial<Record<BotId, ThreadStatus>> }) {
   return (
-    <ul className="border-t border-line">
+    <ul className="border-t border-ink/10">
       {bots.map(({ id }) => {
         const status = statuses[id];
         return (
           <li
             key={id}
-            className={`flex gap-3 border-b border-line py-2.5 transition-[opacity,translate] duration-500 ease-out ${status ? "" : "-translate-y-1.5 opacity-0"}`}
+            className={`flex gap-3 border-b border-ink/10 py-2.5 transition-[opacity,translate] duration-500 ease-out ${status ? "" : "-translate-y-1.5 opacity-0"}`}
           >
             <Badge id={id} />
             <div className="min-w-0 flex-1">
@@ -192,17 +193,17 @@ function ThreadList({ statuses }: { statuses: Partial<Record<BotId, ThreadStatus
 /** The T3 Code browser with QA testing the new toggle, at desktop width and then phone width. */
 function BrowserPreview({ mobile }: { mobile: boolean }) {
   return (
-    <div className="overflow-hidden rounded-md border border-line motion-safe:animate-[fade-in_400ms_var(--ease)]">
-      <div className="flex items-center gap-2 border-b border-line bg-plum-3 px-3 py-2">
+    <div className="overflow-hidden rounded-md border border-ink/10 motion-safe:animate-[fade-in_400ms_var(--ease)]">
+      <div className="flex items-center gap-2 border-b border-ink/10 bg-ink/10 px-3 py-2">
         <span className="truncate text-meta text-muted">localhost:3000/settings</span>
         <span className="ml-auto shrink-0 text-meta text-muted tabular-nums">{mobile ? "390" : "1280"}px</span>
       </div>
-      <div className="flex justify-center bg-plum-3/40 p-4">
+      <div className="flex justify-center bg-ink/5 p-4">
         <div key={String(mobile)} className={`motion-safe:animate-[fade-in_400ms_var(--ease)] ${mobile ? "w-3/5" : "w-full"}`}>
           <SettingsPage after checking className={mobile ? "text-[9px]" : "text-[12px]"} />
         </div>
       </div>
-      <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-meta text-muted">
+      <div className="flex items-center gap-2 border-t border-ink/10 px-3 py-2 text-meta text-muted">
         <Badge id="qa" />
         <span className="truncate">QA Engineer is testing the toggle</span>
       </div>
@@ -224,8 +225,8 @@ function PullRequestView() {
         </span>
         <span className="truncate font-mono text-[0.75rem]">{pullRequest.branch}</span>
       </div>
-      <div className="mt-4 overflow-hidden rounded-md border border-line">
-        <div className="flex items-center gap-2 border-b border-line bg-plum-3 px-3 py-2 text-meta">
+      <div className="mt-4 overflow-hidden rounded-md border border-ink/10">
+        <div className="flex items-center gap-2 border-b border-ink/10 bg-ink/10 px-3 py-2 text-meta">
           <Badge id="qa" />
           <span className="font-medium text-ink">QA Engineer</span>
           <span className="text-muted">commented</span>
@@ -320,8 +321,9 @@ export function AgentLoop() {
 
   return (
     <figure className="self-start">
-      <div ref={panelRef} className="rounded-lg bg-plum-2 p-5 sm:p-6">
-        <div aria-hidden className="mb-5 border-b border-line pb-4">
+      <div ref={panelRef} className="glass rounded-lg p-5 sm:p-6">
+        <GlassLight />
+        <div aria-hidden className="mb-5 border-b border-ink/10 pb-4">
           <p className="text-meta text-muted tabular-nums">
             Step {step + 1} of {steps.length}
           </p>
@@ -333,7 +335,7 @@ export function AgentLoop() {
           <div className="sm:pr-6">
             <p className="flex h-7 items-center text-sm text-muted">Grok</p>
             <div aria-hidden>
-              <div className="mt-3 border-b border-line pb-3">
+              <div className="mt-3 border-b border-ink/10 pb-3">
                 <p className="text-meta text-muted">Simon</p>
                 <p className="mt-0.5 text-sm text-ink">{request}</p>
               </div>
@@ -343,7 +345,7 @@ export function AgentLoop() {
                   return (
                     <li
                       key={bot.id}
-                      className={`-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors duration-500 ease-out ${status === "busy" ? "bg-plum-3" : ""}`}
+                      className={`-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition-colors duration-500 ease-out ${status === "busy" ? "bg-ink/10" : ""}`}
                     >
                       <BotAvatar bot={bot} status={status} />
                       <div className="min-w-0">
@@ -361,7 +363,7 @@ export function AgentLoop() {
             </div>
           </div>
 
-          <div className="border-t border-line pt-6 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+          <div className="border-t border-ink/10 pt-6 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
             <p className="flex h-7 items-center gap-1.5 text-sm text-muted">
               {t3Mark && snapshot.view !== "pr" && (
                 <>

@@ -41,10 +41,7 @@ export default function HomePage() {
             >
               See the work
             </a>
-            <a
-              href="#contact"
-              className="rounded-md border border-line px-4 py-2.5 font-medium transition-colors duration-200 ease-out hover:border-muted hover:bg-plum-2"
-            >
+            <a href="#contact" className="glass glass-control rounded-md px-4 py-2.5 font-medium">
               Get in touch
             </a>
           </p>

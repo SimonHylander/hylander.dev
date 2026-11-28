@@ -42,7 +42,7 @@ export function Toaster() {
       {active && (
         <p
           key={active.id}
-          className="rounded-md border border-line bg-plum-2 px-3.5 py-2 text-sm text-ink [animation:toast-in_240ms_var(--ease)]"
+          className="glass glass-control rounded-md [--glass-fill:color-mix(in_oklch,var(--plum-3)_72%,transparent)] px-3.5 py-2 text-sm text-ink [animation:toast-in_240ms_var(--ease)]"
         >
           {active.message}
         </p>
