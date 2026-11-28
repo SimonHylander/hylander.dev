@@ -221,6 +221,26 @@
     }
   }
 
+  /*
+   * Glass at the size of a button or a chip, with `.glass`: a thinner edge, less blur and no
+   * shadow. A link or button lifts on hover and sinks when pressed.
+   */
+  .glass-control {
+    --glass-blur: 10px;
+    --glass-edge: 4px;
+    --glass-shadow: none;
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease);
+
+    &:is(a, button):hover {
+      --glass-fill: color-mix(in oklch, var(--plum-3) 72%, transparent);
+    }
+    &:is(a, button):active {
+      --glass-fill: color-mix(in oklch, var(--plum-2) 60%, transparent);
+    }
+  }
+
   /* A recess in a pane of glass, for content that needs a darker ground. */
   .glass-well {
     border: 1px solid color-mix(in oklch, var(--ink) 7%, transparent);
