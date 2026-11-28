@@ -102,6 +102,23 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     padding: "8px 14px"
+  glass:
+    backgroundColor: "oklch(0.27 0.045 295 / 0.44)"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+  glass-control:
+    backgroundColor: "oklch(0.27 0.045 295 / 0.44)"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.md}"
+    size: "36px"
+  glass-control-hover:
+    backgroundColor: "oklch(0.27 0.045 295 / 0.72)"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+  glass-well:
+    backgroundColor: "oklch(0.17 0.035 290 / 0.64)"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
 ---
 
 # Design System: hylander.dev
@@ -174,13 +191,15 @@ Both load through `next/font/google` as `--font-familjen` and `--font-geist-mono
 
 ## Elevation
 
-Flat, with one exception. Depth comes from three plum steps (plum, plum 2, plum 3) and 1px `line` borders, with no drop shadows, gradients or blur. The palette's backdrop is plum at 75% opacity, with no blur. The home page sky is painted in the same three plum steps. The exception is glass: the case study cards and their side panel float over the sky as panes of glass (see Glass).
+Two materials: flat and glass. A flat surface sits on the page. Its depth comes from three plum steps (plum, plum 2, plum 3) and 1px `line` borders, with no drop shadows, gradients or blur. A glass surface floats above the page: it tints and blurs what is behind it, carries a soft shadow and has a lit edge (see Glass). The palette's backdrop is plum at 75% opacity, with no blur. The home page sky is painted in the same three plum steps.
 
 ### Named Rules
 
-**The Flat Rule.** If something needs to stand out, raise it one plum step or give it a hairline. Never a shadow.
+**The Flat Rule.** If a flat surface needs to stand out, raise it one plum step or give it a hairline. Never a shadow.
 
-**The Glass Rule.** Glass is for surfaces that float over the sky, and today that is the case study deck. Everything that sits on the page stays flat. Build glass from the `.glass` primitives, never from one-off blur or gradient utilities.
+**The Glass Rule.** Use glass for a surface that floats: a card, a panel, a popover, or a control that sits over the sky or over other content. Keep flat what the reader reads at length: prose, article pages and the body of a dialog. Build glass from the `.glass` primitives, never from one-off blur, gradient or shadow utilities.
+
+**The One Pane Rule.** No glass on glass. Inside a pane, use a well for a darker ground and ink at 10% to 15% for hairlines and outline buttons.
 
 ## Components
 
@@ -188,6 +207,7 @@ Flat, with one exception. Depth comes from three plum steps (plum, plum 2, plum 
 
 - **Primary** ("See the work"): lilac fill, plum text, 500, `rounded-md`, 10px by 16px. Hover brightens. One per page.
 - **Outline** ("Get in touch", "Full CV"): 1px line border, ink 500, `rounded-md`. Hover fills plum 2 and the border turns muted.
+- **Glass control** (the deck's ← →): `.glass .glass-control`, 36px square, `rounded-md`, muted text. Hover lifts the fill and turns the text ink. For a button over the sky or over content.
 - **Ghost** (top bar links, "Jump to ⌘K"): muted text, no border, `rounded-md`. Hover fills plum 2 and turns the text ink.
 - **Small outline** ("Copy" in the footer): 1px line border, mono 13px, `rounded-sm`. Hover turns border and text lilac.
 - Controls that need JavaScript carry `data-requires-js` and are hidden by a `<noscript>` rule.
@@ -198,7 +218,7 @@ Flat, with one exception. Depth comes from three plum steps (plum, plum 2, plum 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. The only cards are in the case study deck. The other bounded surfaces are the palette and the toast (plum 2, line border, `rounded-lg` and `rounded-md`) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The flat bounded surfaces are the palette and the toast (plum 2, line border, `rounded-lg` and `rounded-md`) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -228,7 +248,7 @@ A plum 2 `rounded-lg` panel with a small header (title in ink 500, hint in mono 
 
 ### Case study deck (signature)
 
-The first section under `#work`, from `src/components/work-deck.tsx`. A "Projects" Claim heading with ← → buttons, then one card per case study. A card is a `rounded-lg` pane of glass: position ("01 / 04") and pillar in mono, a zoomed, inert preview of the artifact in a glass well, then title, tagline, company and years.
+The first section under `#work`, from `src/components/work-deck.tsx`. A "Projects" Claim heading with ← → buttons, then one card per case study. The ← → buttons are glass controls. A card is a `rounded-lg` pane of glass: position ("01 / 04") and pillar in mono, a zoomed, inert preview of the artifact in a glass well, then title, tagline, company and years.
 
 - **From `md`: helix.** The cards sit on a spiral (`.helix-card` in `globals.css`): 34° apart around a vertical axis 32rem behind the front card, 4rem lower per step, fading with distance. One `--progress` value picks the front card. The wheel (over the deck), a drag, the arrow buttons and keyboard focus move it, eased per frame and snapped to a whole card. At the first and last card the wheel scrolls the page again. Clicking a card brings it forward and never opens the dialog. The helix is centered at 40% of the width, with the front card 4rem below the top of a 36rem track. A card fades out as it rises through the top 4rem of the track, by a mask on the card, because a mask on the track would stop the glass from blurring the sky. A card leans up to 3.5° toward the pointer. On the right, a side panel (glass, `rounded-lg`, 19rem) summarises the front card: position and years, pillar and company in mono, title, tagline, the metric in ink, and an outline "Open" button, the only way to open the dialog from the helix.
 - **Below `md`: row.** A full-bleed scroll-snapped row. Where scroll-driven animations exist, cards turn up to 32° and fade toward the edges. A click opens the dialog.
@@ -245,14 +265,49 @@ The first section under `#work`, from `src/components/work-deck.tsx`. A "Project
 
 ### Glass
 
-`.glass`, `.glass-well` and `.glass-light` in `globals.css`, with `<GlassLight />` in `src/components/glass.tsx`. The `--glass-*` tokens are mixes of the palette: the fill is plum 3 at 44%, the well is plum at 64% and the rim is ink at 30%.
+The second material. The classes are in `globals.css`, the light is in `src/lib/glass-light.ts`, which does not use React, and `<GlassLight />` in `src/components/glass.tsx` is its React adapter.
 
-- **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim lit from the upper left, like the sky. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL.
-- **Well** (`.glass-well`): a darker recess in a pane, with a faint ink hairline, for content that needs a dark ground.
-- **Light** (`<GlassLight />`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a 10px rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. The light lies over the content, so keep text on a pane at muted or brighter.
-- **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer.
+| Primitive | Class | Use it for |
+| --- | --- | --- |
+| Pane | `.glass` | A card, a panel, a popover. |
+| Control | `.glass .glass-control` | A button or a chip that sits over the sky or over content. |
+| Well | `.glass-well` | A darker recess inside a pane, such as an artifact preview. |
+| Light | `<canvas class="glass-light">` | The lit edge of a pane, drawn by a shader. |
+
+```html
+<article class="glass rounded-lg p-3">
+  <canvas class="glass-light" aria-hidden></canvas>
+  <div class="glass-well rounded-md p-3">…</div>
+</article>
+
+<button class="glass glass-control rounded-md">→</button>
+```
+
+- **Pane** (`.glass`): the fill over an 18px backdrop blur, with a soft shadow below and a 1px rim lit from the upper left, like the sky. On a link or button the rim brightens on hover. This is the whole surface without JavaScript or WebGL. The pane takes its radius from a `rounded-*` utility and sets `position: relative`, which a position utility overrides.
+- **Control** (`.glass-control`, with `.glass`): a 10px blur, a 4px edge and no shadow. A link or button lifts to plum 3 at 72% on hover and sinks to plum 2 at 60% when pressed. Text is muted, ink on hover. A control has no light of its own.
+- **Well** (`.glass-well`): plum at 64% with a hairline of ink at 7%, for content that needs a dark ground.
+- **Light** (`.glass-light`, a direct child of a pane): a canvas over the pane, drawn by one fragment shader shared by every pane. It replaces the CSS rim with a bright line along the outline and a rounded edge inside it. Two lights fixed to the screen set how bright each part is: the moon of the sky, to the upper left, and the pointer. The line splits from ice blue outside to pink inside, and the split shifts round the outline and as the pane moves. A soft pool of light follows the pointer across the face. Touch does not move the light. In React, render `<GlassLight />`. Anywhere else, call `lightGlass(canvas)` and keep the function it returns to stop it.
+- **Lean.** The light writes `--glass-x` and `--glass-y` on its pane, from -1 to 1, for where the pointer is over it. The helix cards use them to lean toward the pointer. A pane leans only if its CSS reads them.
+
+**Tokens.** Set one on a pane to change that pane and what is inside it.
+
+| Token | Default | Sets |
+| --- | --- | --- |
+| `--glass-fill` | plum 3 at 44% | The tint. |
+| `--glass-well` | plum at 64% | The fill of a well. |
+| `--glass-rim` | ink at 30% | The CSS rim. Ink at 55% on hover. |
+| `--glass-shadow` | 28px down, 56px blur, pulled in 28px | The shadow. |
+| `--glass-blur` | 18px | The backdrop blur. |
+| `--glass-edge` | 10px | The width of the rounded edge the light draws. |
+
+**Using glass.**
+
+- **Light the large panes only.** Each light is a canvas the size of its pane, repainted when the pane or the pointer moves. Give it to cards and panels, a handful on screen at once, and not to controls or chips.
+- **Text on a pane.** The light lies over the content and blurred clouds show through the fill, so keep text at muted or brighter.
 - **Fading a pane.** Put `opacity` and `mask` on the pane itself. On an ancestor they cut the pane off from the sky behind it and the blur stops.
-- **Reduced motion.** The light holds still and ignores the pointer.
+- **Focus.** A pane keeps the 2px lilac outline. Where the pane has a mask, as on the helix, set the outline inside it with a negative offset.
+- **Without a sky.** Glass needs something behind it to blur. On a page with a flat plum background a pane still reads by its tint and rim. Prefer flat there.
+- **Reduced motion.** The light holds still and ignores the pointer, and nothing leans.
 
 ### Sky (signature)
 
@@ -284,12 +339,14 @@ A `dl` between two hairlines: Role, Years (mono), Pillar, Result. The Result val
 - **Do** keep mono to dates, metadata, keys and code.
 - **Do** make every interactive piece optional: the text must read without JavaScript.
 - **Do** give every case study a single lilac highlight: its metric.
+- **Do** build a floating card, panel or control from the glass primitives.
 
 ### Don't:
 
 - **Don't** add drop shadows, gradients, gradient text or blur outside the glass primitives.
-- **Don't** put glass on a surface that sits on the page. It is for what floats over the sky.
-- **Don't** use side-stripe borders, or cards outside the case study deck.
+- **Don't** put glass under long text or on a surface that sits on the page. It is for what floats.
+- **Don't** nest glass in glass.
+- **Don't** use side-stripe borders, or flat cards. A card is a pane of glass.
 - **Don't** put uppercase eyebrow labels above sections.
 - **Don't** introduce a second accent color or Tailwind's default palette.
 - **Don't** animate content into visibility with JavaScript.

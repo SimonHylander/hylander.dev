@@ -46,6 +46,9 @@ function transition(update: () => void) {
 const button =
   "grid size-9 place-items-center rounded-md border border-line text-muted transition-colors duration-200 ease-out hover:border-muted hover:bg-plum-2 hover:text-ink";
 
+/** The same button as glass, for the ones that sit over the sky. */
+const glassButton = "glass glass-control grid size-9 place-items-center rounded-md text-muted hover:text-ink";
+
 /**
  * The case study cards and the dialog that shows one of them large. Cards are plain links, so
  * without JavaScript they open the case study page.
@@ -181,10 +184,10 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
       <div className="flex items-end justify-between gap-6">
         {heading}
         <div data-requires-js className="flex shrink-0 gap-2 max-sm:hidden">
-          <button type="button" aria-label="Scroll back" onClick={() => step(-1)} className={button}>
+          <button type="button" aria-label="Scroll back" onClick={() => step(-1)} className={glassButton}>
             ←
           </button>
-          <button type="button" aria-label="Scroll forward" onClick={() => step(1)} className={button}>
+          <button type="button" aria-label="Scroll forward" onClick={() => step(1)} className={glassButton}>
             →
           </button>
         </div>
