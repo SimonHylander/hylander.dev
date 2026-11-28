@@ -13,9 +13,10 @@ const permanentRedirect = (location: string) => new Response(null, { status: 308
  *   trailing slash at the edge, before ISR drops the query string.
  * - Retired paths redirect whatever their case, as Next's redirects() did. The exact lower-case paths are
  *   also Nitro route rules, which Vercel serves at the edge.
- * - POST, PUT and the rest answer 405 on pages and files. TanStack Start renders the page with a 200.
+ * - POST, PUT and the rest answer 405 on pages and files that exist, and 404 elsewhere. TanStack Start
+ *   renders the page with a 200.
  */
-const nextHttp = createMiddleware().server(({ request, next }) => {
+const nextHttp = createMiddleware().server(async ({ request, next }) => {
   const { pathname, search } = new URL(request.url);
   const normalized = pathname.replace(/\/{2,}/g, "/").replace(/(.)\/+$/, "$1");
   if (normalized !== pathname) return permanentRedirect(normalized + search);
@@ -23,10 +24,10 @@ const nextHttp = createMiddleware().server(({ request, next }) => {
   const retired = retiredPaths[pathname.toLowerCase()];
   if (retired) return permanentRedirect(retired + search);
 
-  if (request.method !== "GET" && request.method !== "HEAD" && !writablePaths.test(pathname)) {
-    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-  }
-  return next();
+  if (request.method === "GET" || request.method === "HEAD" || writablePaths.test(pathname)) return next();
+  const result = await next();
+  if (result.response.status === 404) return result;
+  return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
 });
 
 // Defining a start instance replaces the default request middleware, so the CSRF check is added back.
