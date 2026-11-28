@@ -1,5 +1,7 @@
 import "@tanstack/react-start/server-only";
 import { Resvg } from "@resvg/resvg-js";
+import familjenBold from "@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff?inline";
+import familjenMedium from "@fontsource/familjen-grotesk/files/familjen-grotesk-latin-500-normal.woff?inline";
 import satori from "satori";
 import { profile } from "@/content/profile";
 
@@ -8,14 +10,13 @@ export const ogImageSize = { width: 1200, height: 630 };
 // Satori does not parse OKLCH. These are the sRGB values of the tokens in globals.css.
 const colors = { plum: "#0f0c1d", ink: "#ede2fb", muted: "#a99fba", lilac: "#d9b5fe", line: "#3b324f" };
 
-/** Fetches a Familjen Grotesk subset with only the glyphs in `text`, as TrueType for Satori. */
-async function loadFont(weight: 500 | 700, text: string) {
-  const css = await fetch(
-    `https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@${weight}&text=${encodeURIComponent(text)}`,
-  ).then((response) => response.text());
-  const url = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
-  if (!url) throw new Error(`No TrueType source for Familjen Grotesk ${weight}`);
-  return fetch(url).then((response) => response.arrayBuffer());
+// Familjen Grotesk ships with the server as WOFF, which Satori reads, so rendering a card needs no network.
+const medium = fontData(familjenMedium);
+const bold = fontData(familjenBold);
+
+/** Vite's `?inline` import is a base64 data URL. */
+function fontData(dataUrl: string) {
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
 }
 
 /**
@@ -23,8 +24,6 @@ async function loadFont(weight: 500 | 700, text: string) {
  */
 export async function renderOgImage({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   const host = new URL(profile.url).host;
-  const text = `SH${eyebrow}${title}${description}${host}`;
-  const [medium, bold] = await Promise.all([loadFont(500, text), loadFont(700, text)]);
 
   const svg = await satori(
     (

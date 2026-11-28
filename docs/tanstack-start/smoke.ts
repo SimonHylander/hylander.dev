@@ -58,6 +58,14 @@ check("palette navigates to a case study", new URL(page.url()).pathname === "/wo
 check("palette navigation keeps the document", await page.evaluate(() => (window as unknown as { marker?: boolean }).marker === true));
 
 // Vercel Analytics: one pageview per page, grouped by route template as @vercel/analytics/next did.
+// The pageview is queued after the navigation settles, so wait for it.
+await page
+  .waitForFunction(() =>
+    ((window as unknown as { vaq?: [string, { path?: string }][] }).vaq ?? []).some(
+      ([event, { path }]) => event === "pageview" && path === "/work/treddy-se",
+    ),
+  )
+  .catch(() => undefined);
 const pageviews = await page.evaluate(() =>
   ((window as unknown as { vaq?: [string, { route?: string; path?: string }][] }).vaq ?? [])
     .filter(([event]) => event === "pageview")

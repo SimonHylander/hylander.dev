@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env.local --env-file-if-exists=.env .output/server/index.mjs",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local --env-file-if-exists=.env.production.local .output/server/index.mjs",
     "lint": "eslint .",
     "typecheck": "tsr generate && tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
@@ -19,6 +19,7 @@
     "@ai-sdk/anthropic": "4.0.82",
     "@fontsource-variable/familjen-grotesk": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource/familjen-grotesk": "5.3.0",
     "@resvg/resvg-js": "2.6.2",
     "@shikijs/rehype": "4.5.0",
     "@shikijs/twoslash": "4.5.0",

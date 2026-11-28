@@ -97,13 +97,13 @@ Tokens live in `src/globals.css` and are documented in `DESIGN.md`. `src/compone
    export const work = defineCollection(caseStudySchema, { treddy, "ai-code-review": aiCodeReview });
    ```
 
-Invalid metadata fails the build. Posts work the same way in `src/content/writing/` with `postSchema` (title, summary, date, pillar, optional `draft`), registered newest first.
+Invalid metadata fails the build, because `/cv` and every case study are prerendered. Posts work the same way in `src/content/writing/` with `postSchema` (title, summary, date, pillar, optional `draft`), registered newest first.
 
 Leave a section out until it has content, and keep a `{/* TODO(simon): ## Section. ... */}` comment where it belongs. An empty heading renders as an empty section.
 
 ## Drafts
 
-Set `draft: true` in a post's or case study's metadata, and register it inside a `drafts` branch in its collection's `index.ts`, like the one in `src/content/writing/index.ts`. Drafts render in `pnpm dev`, and are left out of production builds: no route, no list entry, no sitemap entry, and no text in the JavaScript bundle. `VITE_SHOW_DRAFTS=1` includes them in a production build.
+Set `draft: true` in a post's or case study's metadata. Drafts render in `pnpm dev`, and are left out of production builds: no route, no list entry, no sitemap entry, and no text in the JavaScript bundle (`vite.config.ts` swaps a draft's body for an empty component). `VITE_SHOW_DRAFTS=1` includes them in a production build.
 
 ## Code blocks
 
