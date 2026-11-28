@@ -218,7 +218,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the How I work with AI panel, the tools mosaic, the Work mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the Shipping heatmap, the How I work with AI panel, the tools mosaic, the Work mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -314,7 +314,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 | `--glass-edge` | 10px | The width of the rounded edge the light draws. |
 | `--glass-outline` | none | The corners of a shard. Without it the light follows the pane's box. |
 
-**Where it is used.** The top bar (bar). The case study cards, their side panel and the How I work with AI panel (panes with a light). The nine tools and the five jobs in Work (shards with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
+**Where it is used.** The top bar (bar). The case study cards, their side panel, the How I work with AI panel and the Shipping heatmap (panes with a light). The nine tools and the five jobs in Work (shards with a light). The palette and the toast (panes without a light, filled to plum 3 at 72% because they sit over content). "Get in touch", "Full CV", the deck's ← → and the Ask suggestions (controls).
 
 **Using glass.**
 
@@ -331,7 +331,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 
 ### Activity heatmap
 
-Off while `SHOW_HEATMAP` is false: the calendar is nearly empty before Oct 2026. "Shipping": a 7-row table, one 9px `rounded-[2px]` cell per day and one column per week, 2px gaps. Five levels: plum 2, `oklch(0.42 0.07 304)`, `oklch(0.55 0.09 305)`, `oklch(0.7 0.1 306)`, lilac. These three in-between steps exist only for this ramp. The grid is one tab stop with arrow-key movement; hovering or focusing a day writes its count into the muted note below. On narrow screens the scroller opens on the latest week (a right-to-left scroller, so no JavaScript is needed).
+Off while `SHOW_HEATMAP` is false: the calendar is nearly empty before Oct 2026. "Shipping": a lit pane of glass, as wide as the hero's actions, holding a 7-row table, one 8px `rounded-[2px]` cell per day and one column per week, 2px gaps. Five levels: ink at 8%, `oklch(0.42 0.07 304)`, `oklch(0.55 0.09 305)`, `oklch(0.7 0.1 306)`, lilac. These three in-between steps exist only for this ramp. The grid is one tab stop with arrow-key movement; hovering or focusing a day writes its count into the muted note below. On narrow screens the scroller opens on the latest week (a right-to-left scroller, so no JavaScript is needed).
 
 ### Case study meta row
 

@@ -1,3 +1,4 @@
+import { GlassLight } from "@/components/glass";
 import { HeatmapGrid } from "@/components/heatmap-grid";
 import { profile, SHOW_HEATMAP } from "@/content/profile";
 import { getContributions } from "@/lib/contributions";
@@ -16,15 +17,20 @@ export async function ActivityHeatmap() {
 
   return (
     <section aria-labelledby="shipping-heading" className="pb-16 md:pb-24">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
-        <h2 id="shipping-heading" className="section-heading">
-          Shipping
-        </h2>
-        <p className="font-mono text-meta text-muted tabular-nums">
-          {total.toLocaleString("en")} contributions in 12 months
-        </p>
+      <div className="glass max-w-xl rounded-lg p-5">
+        <GlassLight />
+        <div className="mx-auto w-max max-w-full">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
+            <h2 id="shipping-heading" className="section-heading">
+              Shipping
+            </h2>
+            <p className="font-mono text-meta text-muted tabular-nums">
+              {total.toLocaleString("en")} contributions in 12 months
+            </p>
+          </div>
+          <HeatmapGrid days={days} defaultNote="Most of my code is in private repositories. The projects below describe it." />
+        </div>
       </div>
-      <HeatmapGrid days={days} defaultNote="Most of my code is in private repositories. The projects below describe it." />
     </section>
   );
 }

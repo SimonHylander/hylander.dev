@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import type { ContributionDay } from "@/lib/contributions";
 
 const levelColors = [
-  "bg-plum-2",
+  "bg-ink/8",
   "bg-[oklch(0.42_0.07_304)]",
   "bg-[oklch(0.55_0.09_305)]",
   "bg-[oklch(0.7_0.1_306)]",
@@ -70,7 +70,7 @@ export function HeatmapGrid({ days, defaultNote }: { days: readonly Contribution
               <tr key={weekday}>
                 {row.map((index) => {
                   const day = days[index];
-                  if (!day) return <td key={index} className="size-[9px] min-w-[9px] p-0" />;
+                  if (!day) return <td key={index} className="size-[8px] min-w-[8px] p-0" />;
                   return (
                     <td
                       key={day.date}
@@ -82,7 +82,7 @@ export function HeatmapGrid({ days, defaultNote }: { days: readonly Contribution
                         setActive(index);
                         show(index);
                       }}
-                      className={`size-[9px] min-w-[9px] rounded-[2px] p-0 hover:outline hover:outline-1 hover:outline-offset-0 hover:outline-ink ${levelColors[day.level]}`}
+                      className={`size-[8px] min-w-[8px] rounded-[2px] p-0 hover:outline hover:outline-1 hover:outline-offset-0 hover:outline-ink ${levelColors[day.level]}`}
                     />
                   );
                 })}
