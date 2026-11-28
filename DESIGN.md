@@ -173,7 +173,7 @@ Restrained strategy: tinted plum neutrals and one accent. The accent covers well
 **Sans:** Familjen Grotesk (400 to 700), body and headings. A grotesk with some ink-trap character: precise without being cold.
 **Mono:** Geist Mono (400, 500), only for dates, years, metadata, `kbd` and code.
 
-Both load through `next/font/google` as `--font-familjen` and `--font-geist-mono`.
+Both load as Fontsource variable fonts in `src/globals.css`, with metric-matched Arial fallbacks so text keeps its size while they load.
 
 ### Hierarchy
 
