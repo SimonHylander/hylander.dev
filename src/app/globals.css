@@ -255,6 +255,22 @@
     }
   }
 
+  /*
+   * A pane cut to a convex polygon, with `.glass`. Set `clip-path` to the cut and `--glass-outline`
+   * to its corners before rounding, so the light follows the same outline. The cut would clip a
+   * shadow, so a shard has none. Its still state is a wash from the upper left in place of the rim.
+   */
+  .glass-shard {
+    --glass-shadow: none;
+    --glass-edge: 8px;
+
+    &::before {
+      padding: 0;
+      background: linear-gradient(140deg, color-mix(in oklch, var(--ink) 12%, transparent), transparent 55%);
+      mask: none;
+    }
+  }
+
   /* A recess in a pane of glass, for content that needs a darker ground. */
   .glass-well {
     border: 1px solid color-mix(in oklch, var(--ink) 7%, transparent);
@@ -380,6 +396,78 @@
   }
 }
 
+/*
+ * "Tools I build with": glass shards that fill one rectangle. The list is a size container, so a
+ * shard is placed and cut in cqw and the whole mosaic scales with its width. ToolsSection sets one
+ * layout on `--ratio`, `--radius`, `--box`, `--cut`, `--outline` and `--at` for each of the three
+ * widths below, under that width's name.
+ */
+.mosaic {
+  --ratio: var(--narrow-ratio);
+  --radius: var(--narrow-radius);
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: var(--ratio);
+}
+
+.mosaic-shard {
+  --box: var(--narrow-box);
+  --cut: var(--narrow-cut);
+  --at: var(--narrow-at);
+  --glass-outline: var(--narrow-outline);
+  position: absolute;
+  inset: var(--box);
+  border-radius: var(--radius);
+  clip-path: var(--cut);
+  /* <GlassLight /> sets where the pointer is over the shard, and the shard turns to face it. */
+  transform: perspective(40rem) rotateX(calc(var(--glass-y, 0) * -7deg)) rotateY(calc(var(--glass-x, 0) * 7deg));
+  transition:
+    scale 500ms var(--ease),
+    background-color 500ms var(--ease);
+
+  &:hover {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 78%, transparent);
+    z-index: 1;
+    scale: 1.03;
+  }
+}
+
+/* The mark and the name, centred on the middle of the shard. */
+.mosaic-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: var(--at);
+}
+
+@media (width >= 40rem) {
+  .mosaic {
+    --ratio: var(--medium-ratio);
+    --radius: var(--medium-radius);
+  }
+
+  .mosaic-shard {
+    --box: var(--medium-box);
+    --cut: var(--medium-cut);
+    --at: var(--medium-at);
+    --glass-outline: var(--medium-outline);
+  }
+}
+
+@media (width >= 64rem) {
+  .mosaic {
+    --ratio: var(--wide-ratio);
+    --radius: var(--wide-radius);
+  }
+
+  .mosaic-shard {
+    --box: var(--wide-box);
+    --cut: var(--wide-cut);
+    --at: var(--wide-at);
+    --glass-outline: var(--wide-outline);
+  }
+}
+
 /* A card morphs into the case study dialog and back. */
 ::view-transition-group(work-card) {
   animation-duration: 420ms;
@@ -423,6 +511,10 @@
   .deck-card,
   .deck-card > .glass {
     animation: none;
+  }
+
+  .mosaic-shard:hover {
+    scale: none;
   }
 }
 
