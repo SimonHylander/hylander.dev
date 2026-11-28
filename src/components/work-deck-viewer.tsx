@@ -43,8 +43,9 @@ function transition(update: () => void) {
   return document.startViewTransition(update);
 }
 
+/** An outline button on a pane of glass. */
 const button =
-  "grid size-9 place-items-center rounded-md border border-line text-muted transition-colors duration-200 ease-out hover:border-muted hover:bg-plum-2 hover:text-ink";
+  "grid size-9 place-items-center rounded-md border border-ink/15 text-muted transition-colors duration-200 ease-out hover:border-ink/35 hover:bg-ink/10 hover:text-ink";
 
 /** The same button as glass, for the ones that sit over the sky. */
 const glassButton = "glass glass-control grid size-9 place-items-center rounded-md text-muted hover:text-ink";
@@ -279,10 +280,12 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
           if (event.target === event.currentTarget) close();
         }}
         onKeyDown={onDialogKeyDown}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-lg border border-line bg-plum p-0 text-ink backdrop:bg-plum/75 [view-transition-name:work-card]"
+        className="glass fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-lg p-0 text-ink backdrop:bg-plum/75 [view-transition-name:work-card]"
       >
+        {/* The light stays on the pane while the content scrolls inside it. */}
+        <GlassLight />
         {current && open !== null && (
-          <div className="p-5 sm:p-8">
+          <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-5 sm:p-8">
             <div className="mb-6 flex justify-end gap-2">
               <button type="button" aria-label="Previous case study" onClick={() => go(open - 1)} className={button}>
                 ←
@@ -297,7 +300,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
 
             {current.detail}
 
-            <nav aria-label="Projects" className="mt-8 border-t border-line pt-5">
+            <nav aria-label="Projects" className="mt-8 border-t border-ink/10 pt-5">
               <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {items.map((item, index) => (
                   <li key={item.slug} className="flex">
@@ -305,7 +308,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
                       type="button"
                       aria-current={index === open}
                       onClick={() => go(index)}
-                      className="w-full rounded-md border border-line px-3 py-2.5 text-left text-sm transition-colors duration-200 ease-out hover:bg-plum-2 aria-[current=true]:border-muted aria-[current=true]:bg-plum-2"
+                      className="w-full rounded-md border border-ink/15 px-3 py-2.5 text-left text-sm transition-colors duration-200 ease-out hover:bg-ink/10 aria-[current=true]:border-ink/35 aria-[current=true]:bg-ink/10"
                     >
                       <span className="block font-mono text-meta text-muted tabular-nums">
                         {String(index + 1).padStart(2, "0")}

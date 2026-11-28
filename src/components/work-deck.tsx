@@ -110,7 +110,7 @@ function Detail({ entry, index }: { entry: CaseStudy; index: number }) {
           {entry.title}
         </h2>
         <p className="mt-4 text-[1.0625rem] text-muted">{entry.summary}</p>
-        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4">
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-ink/10 py-4">
           {meta.map(({ label, value, className }) => (
             <div key={label} className="min-w-0 space-y-0.5">
               <dt className="text-meta text-muted">{label}</dt>
@@ -123,7 +123,7 @@ function Detail({ entry, index }: { entry: CaseStudy; index: number }) {
             {entry.stack.map((item) => (
               <li
                 key={item}
-                className="rounded-sm border border-line bg-plum-2 px-2 py-0.5 font-mono text-meta text-ink"
+                className="rounded-sm border border-ink/15 px-2 py-0.5 font-mono text-meta text-ink"
               >
                 {item}
               </li>

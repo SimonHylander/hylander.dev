@@ -197,7 +197,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 **The Flat Rule.** If a flat surface needs to stand out, raise it one plum step or give it a hairline. Never a shadow.
 
-**The Glass Rule.** Use glass for a surface that floats: a card, a panel, a popover, or a control that sits over the sky or over other content. Keep flat what the reader reads at length: prose, article pages and the body of a dialog. Build glass from the `.glass` primitives, never from one-off blur, gradient or shadow utilities.
+**The Glass Rule.** Use glass for a surface that floats: a card, a panel, a popover, or a control that sits over the sky or over other content. Keep flat what the reader reads at length: prose and article pages. Build glass from the `.glass` primitives, never from one-off blur, gradient or shadow utilities.
 
 **The One Pane Rule.** No glass on glass. Inside a pane, use a well for a darker ground and ink at 10% to 15% for hairlines and outline buttons.
 
@@ -207,7 +207,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 - **Primary** ("See the work"): lilac fill, plum text, 500, `rounded-md`, 10px by 16px. Hover brightens. One per page.
 - **Glass control** ("Get in touch", "Full CV", the deck's ← →, the Ask suggestions): `.glass .glass-control`, `rounded-md`, or `rounded-sm` for a chip. Hover lifts the fill. The secondary button over the sky or over content.
-- **Outline** (inside a pane or a dialog): a 1px border, ink 500, `rounded-md`. On a pane the border is ink at 15% and hover fills ink at 10%. On a flat dialog the border is `line` and hover fills plum 2.
+- **Outline** (inside a pane): a 1px border of ink at 15%, ink 500, `rounded-md`. Hover fills ink at 10%.
 - **Ghost** (top bar links, "Jump to ⌘K"): muted text, no border, `rounded-md`. Hover fills ink at 10% and turns the text ink.
 - **Small outline** ("Copy" in the footer): 1px line border, mono 13px, `rounded-sm`. Hover turns border and text lilac.
 - Controls that need JavaScript carry `data-requires-js` and are hidden by a `<noscript>` rule.
@@ -218,7 +218,7 @@ Two materials: flat and glass. A flat surface sits on the page. Its depth comes 
 
 ### Cards / Containers
 
-Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the Shipping heatmap, the How I work with AI panel, the tools mosaic, the Work mosaic, the palette and the toast. The flat bounded surfaces are the case study dialog (plum, line border) and the artifact panels (plum 2, no border, `rounded-lg`, 20px to 24px padding).
+Lists are rows divided by hairlines. A card is a pane of glass (see Glass). The case study deck has the only cards today. The other glass surfaces on the home page are the top bar, the Shipping heatmap, the How I work with AI panel, the tools mosaic, the Work mosaic, the palette, the case study dialog and the toast. The flat bounded surface is the artifact panel on a case study page (plum 2, no border, `rounded-lg`, 20px to 24px padding).
 
 ### Inputs / Fields
 
@@ -249,7 +249,7 @@ The home page's career section, `src/components/career-timeline.tsx` and `career
 
 ### Artifacts
 
-A plum 2 `rounded-lg` panel with a small header (title in ink 500, hint in mono muted), one per case study: the Treddy partner graph, the route-level canary split (range input and a caption on what moves the traffic), before and after review-time bars with an "AI pre-review" switch, and the RAG pipeline chips with Replay. Controls carry `data-requires-js`; the server-rendered state reads without them.
+A `rounded-lg` panel with a small header (title in ink 500, hint in mono muted), one per case study: the Treddy partner graph, the route-level canary split (range input and a caption on what moves the traffic), before and after review-time bars with an "AI pre-review" switch, and the RAG pipeline chips with Replay. On a case study page the panel is plum 2. In the case study dialog it is a glass well. Controls carry `data-requires-js`; the server-rendered state reads without them.
 
 ### Case study deck (signature)
 
@@ -257,7 +257,7 @@ The first section under `#work`, from `src/components/work-deck.tsx`. A "Project
 
 - **From `md`: helix.** The cards sit on a spiral (`.helix-card` in `globals.css`): 34° apart around a vertical axis 32rem behind the front card, 4rem lower per step, fading with distance. One `--progress` value picks the front card. The wheel (over the deck), a drag, the arrow buttons and keyboard focus move it, eased per frame and snapped to a whole card. At the first and last card the wheel scrolls the page again. Clicking a card brings it forward and never opens the dialog. The helix is centered at 40% of the width, with the front card 4rem below the top of a 36rem track. A card fades out as it rises through the top 4rem of the track, by a mask on the card, because a mask on the track would stop the glass from blurring the sky. A card leans up to 3.5° toward the pointer. On the right, a side panel (glass, `rounded-lg`, 19rem) summarises the front card: position and years, pillar and company in mono, title, tagline, the metric in ink, and an outline "Open" button, the only way to open the dialog from the helix.
 - **Below `md`: row.** A full-bleed scroll-snapped row. Where scroll-driven animations exist, cards turn up to 32° and fade toward the edges. A click opens the dialog.
-- **Dialog.** Each card links to its case study, so without JavaScript it navigates. With JavaScript a modal `<dialog>` opens and a view transition morphs the card into it (420ms, `--ease`). It shows the live artifact beside the position, title, summary, meta row, stack chips and a primary "Read the case study" button, with the other case studies below. Arrow keys and the ← → buttons move between them, and closing morphs back into the card.
+- **Dialog.** Each card links to its case study, so without JavaScript it navigates. With JavaScript a modal `<dialog>` opens and a view transition morphs the card into it (420ms, `--ease`). The dialog is a `rounded-lg` pane of glass with a light over the plum 75% backdrop, and its content scrolls inside the pane. It shows the live artifact beside the position, title, summary, meta row, stack chips and a primary "Read the case study" button, with the other case studies below. Arrow keys and the ← → buttons move between them, and closing morphs back into the card.
 - **Reduced motion.** The helix jumps instead of easing, the row stays flat, the morph is skipped, and the cards neither lean nor follow the pointer with their light.
 
 ### Tools I build with
