@@ -171,8 +171,8 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
    - The 11th request within a minute returns 429, which confirms the Firewall rule `ask` still applies.
    - Vercel Analytics records a page view after a client-side navigation.
    - `/does-not-exist` and `/work/treddy-se/does-not-exist` return status 404 with the site's "Page not found" page, not Vercel's. `vercel build` adds an error route to a `/404.html` that does not exist, and `exposeErrBody` should keep the function's body.
-   - Check that the Runtime Cache is shared rather than per instance. Invoke the home page's function twice in the same region, across a cold start or a redeploy, with the response cache bypassed: a fresh deploy, or the heatmap server function, whose URL ISR does not cache. The function logs should show one GitHub fetch. Runtime Cache entries are regional.
-   - If `/does-not-exist` shows Vercel's page instead of the site's, prerender `/404.html` from the NotFound page. A Nitro `prerender:generate` hook can clear the 404 error for that route, so Vercel's error route has a real file to serve.
+   - Check that the Runtime Cache is shared rather than per instance. Call the heatmap server function twice in the same region, across a cold start or a redeploy, each time with a new cache-busting query string so the CDN cannot answer. The function logs print `[heatmap] Fetched the calendar` once per GitHub fetch: expect one line, not two. Runtime Cache entries are regional.
+   - `/assets/does-not-exist.js` returns 404. Vercel's error route serves the prerendered `/404.html` for it.
 4. Merge. Vercel promotes the build. To roll back, use Instant Rollback to the last Next.js deployment.
 5. After merge, snapshot production and diff it against the preview snapshot. Expect zero differences.
 
@@ -197,6 +197,10 @@ These are what the migration in #20 still differs on after council review.
 | Methods on dynamic pages | Start answers 405 to every non-GET method on pages and files. Next answered 405 on static pages but 200 or 400 on some dynamic ones. |
 | Under `pnpm start`, pages and `public/` files send no `Cache-Control` | `next start` sent `s-maxage` on pages and `max-age=0` on public files. On Vercel, both frameworks get Vercel's headers. Robots, the sitemap and the Open Graph images match Next locally too. |
 | The screenshot placeholder stays behind the image after it loads | Next removed it. The screenshots are opaque, so it never shows. |
+| `/404.html` answers 200 with the 404 page | It is the static file Vercel's error route serves. Next answered 404 there. |
+| Under `pnpm start`, pages are not gzipped and `/` has no ETag | `next start` compressed and validated them. On Vercel, the edge compresses and validates both. |
+| Back after following `/#work` returns to where the reader left, not the anchor | TanStack Router restores the scroll position. Next jumped back to the anchor. |
+| Under `pnpm start`, a 405 on robots, the sitemap or an Open Graph image carries `Cache-Control` | Nitro route rules apply to every response on the path. On Vercel the rules are off, and the static files get Vercel's header. |
 | `/cv/index.html` and `/work/<slug>/index.html` answer 200 | The prerendered files sit at those paths. The canonical tag still names `/cv`. Next answered 404. |
 | Percent-encoded paths resolve: `/%63v` serves the CV and `/work/%74reddy` redirects | The server decodes them before routing. Next answered 404. |
 | `//cv` redirects with an absolute `Location`, and `/cv//` serves the CV under `pnpm start` | The server normalizes the leading slashes before the middleware. Both land on the same page. On Vercel the trailing-slash rule redirects `/cv//`. |
