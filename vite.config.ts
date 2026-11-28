@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createProcessor } from "@mdx-js/mdx";
 import mdx from "@mdx-js/rollup";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import ts from "typescript";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { imagetools } from "vite-imagetools";
 import { retiredPaths } from "./src/lib/redirects.ts";
 import rehypeCode from "./src/lib/rehype-code.mjs";
@@ -25,27 +26,40 @@ const botIdHeaders = { "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy
 // exposeErrBody keeps the site's own 404 page; Vercel replaces error bodies from ISR functions otherwise.
 const isr = (expiration: number | false) => ({ isr: { expiration, allowQuery: [], exposeErrBody: true } });
 
-/** The object literal of `export const metadata = …` at the top of an MDX file, read by the TypeScript parser. */
-function metadataObject(source: string) {
-  const start = source.search(/^export const metadata\b/m);
-  if (start === -1) return undefined;
-  const [statement] = ts.createSourceFile("metadata.ts", source.slice(start), ts.ScriptTarget.Latest).statements;
-  let value = statement && ts.isVariableStatement(statement) ? statement.declarationList.declarations[0]?.initializer : undefined;
-  while (value && (ts.isSatisfiesExpression(value) || ts.isAsExpression(value) || ts.isParenthesizedExpression(value))) {
-    value = value.expression;
-  }
-  return value && ts.isObjectLiteralExpression(value) ? value : undefined;
-}
-
+const mdxParser = createProcessor();
 const propertyName = (name: ts.PropertyName) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined);
 
-const isDraft = (source: string) =>
-  metadataObject(source)?.properties.some(
-    (property) =>
-      ts.isPropertyAssignment(property) &&
-      propertyName(property.name) === "draft" &&
-      property.initializer.kind === ts.SyntaxKind.TrueKeyword,
-  ) ?? false;
+/**
+ * Whether an MDX file's `export const metadata` sets `draft: true`. It reads MDX's own syntax tree, so code
+ * blocks and strings that mention drafts do not count. A draft value other than true or false fails the build.
+ */
+function isDraft(source: string, file: string) {
+  for (const node of mdxParser.parse(source).children) {
+    if (node.type !== "mdxjsEsm") continue;
+    for (const statement of node.data?.estree?.body ?? []) {
+      if (statement.type !== "ExportNamedDeclaration" || statement.declaration?.type !== "VariableDeclaration") continue;
+      for (const { id, init } of statement.declaration.declarations) {
+        if (id.type !== "Identifier" || id.name !== "metadata") continue;
+        if (init?.type !== "ObjectExpression") throw new Error(`${file}: export metadata as an object literal`);
+        const draft = init.properties.find(
+          (property) =>
+            property.type === "Property" &&
+            ((property.key.type === "Identifier" && property.key.name === "draft") ||
+              (property.key.type === "Literal" && property.key.value === "draft")),
+        );
+        if (!draft) return false;
+        if (draft.type === "Property" && draft.value.type === "Literal" && typeof draft.value.value === "boolean") {
+          return draft.value.value;
+        }
+        throw new Error(`${file}: draft must be true or false`);
+      }
+    }
+  }
+  return false;
+}
+
+// Builds read VITE_SHOW_DRAFTS from the shell or the .env files, as Vite does for the bundle.
+const showDraftsInBuild = loadEnv("production", process.cwd(), "VITE_").VITE_SHOW_DRAFTS === "1";
 
 /**
  * `/<folder>/<slug>` for every MDX file registered in the folder's index.ts, as Next's generateStaticParams
@@ -78,8 +92,8 @@ function registeredPages(folder: "work" | "writing") {
         : [];
     const file = binding && files.get(binding);
     if (!slug || !file) throw new Error(`Unsupported entry in ${directory}/index.ts: ${property.getText(index)}`);
-    const draft = isDraft(readFileSync(`${directory}/${file}`, "utf8"));
-    return draft && process.env.VITE_SHOW_DRAFTS !== "1" ? undefined : `/${folder}/${slug}`;
+    const path = `${directory}/${file.replace(/^\.\//, "")}`;
+    return isDraft(readFileSync(path, "utf8"), path) && !showDraftsInBuild ? undefined : `/${folder}/${slug}`;
   }).filter((path) => path !== undefined);
 }
 
@@ -115,15 +129,15 @@ export default defineConfig({
     {
       ...mdxPlugin,
       enforce: "pre",
-      configResolved({ command }) {
-        showDrafts = command === "serve" || process.env.VITE_SHOW_DRAFTS === "1";
+      configResolved({ command, env }) {
+        showDrafts = command === "serve" || env.VITE_SHOW_DRAFTS === "1";
       },
       // @mdx-js/rollup drops the query before matching, so it would compile the `?raw` imports in src/lib/ask-sources.ts too.
       async transform(code, id) {
         if (id.endsWith("?raw")) return null;
         // Next kept drafts on the server. A production build swaps a draft for a stub with no title,
         // summary or body, so none of its text reaches the client bundle.
-        if (!showDrafts && id.endsWith(".mdx") && isDraft(code)) {
+        if (!showDrafts && id.endsWith(".mdx") && isDraft(code, id)) {
           return "export const metadata = { draft: true };\nexport default function MDXContent() {\n  return null;\n}\n";
         }
         const result = await mdxPlugin.transform.call(this, code, id);
@@ -164,6 +178,13 @@ export default defineConfig({
         "/**": isr(false),
         "/": isr(60 * 60 * 24),
         "/api/ask": { isr: false },
+        // Next's header on its generated files. Vercel sends the same on static files, `pnpm start` sends none.
+        ...Object.fromEntries(
+          ["/robots.txt", "/sitemap.xml", "/opengraph-image", "/work/*/opengraph-image"].map((path) => [
+            path,
+            { headers: { "cache-control": "public, max-age=0, must-revalidate" } },
+          ]),
+        ),
         "/_serverFn/**": { isr: false },
         [`${botIdPath}/a-4-a/c.js`]: { proxy: "https://api.vercel.com/bot-protection/v1/challenge", headers: botIdHeaders },
         [`${botIdPath}/**`]: { proxy: "https://api.vercel.com/bot-protection/v1/proxy/**", headers: botIdHeaders },
