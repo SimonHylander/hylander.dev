@@ -181,10 +181,15 @@ The spike passed every gate. Gzipped HTML and JS went down on every page: `/` fr
 
 ## Accepted differences
 
+These are what the migration in #20 still differs on after council review.
+
 | Difference | Why |
 | --- | --- |
-| `/cv` gains the site's `og:image` and `twitter:image` tags | TanStack merges parent head tags. A share card on `/cv` is an improvement. |
-| Screenshot pixels and a 0.17 px layout offset on `/work/treddy-se` | Next serves resized srcset variants with slightly rounded aspect ratios. Start serves one WebP at the source aspect ratio. |
+| Screenshot pixels on `/work/treddy-se` at phone width (0.29%) | Start uses the same widths and quality as `next/image`, but encodes with vite-imagetools, so resampled pixels differ slightly. At 1280 px the page is within the pixel threshold. |
+| A draft's file name stays in the client bundle | Production builds swap each draft for a `{ draft: true }` stub, so its title, summary and body never ship. The slug key in the collection index remains. |
+| Links preload on hover or focus, not when scrolled into view | `defaultPreload: "intent"`. Next prefetched in the viewport. |
+| Unknown URLs are cached by ISR until the next deploy | Next served a static 404 with `no-store`. The 404 content and status are the same. |
+| `/` renders on its first request after a deploy | It stays on daily ISR for the heatmap. Every other page is prerendered, as with Next. |
 
 ## Risks
 
