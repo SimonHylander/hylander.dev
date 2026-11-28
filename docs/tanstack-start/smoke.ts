@@ -57,6 +57,18 @@ await page.waitForURL("**/work/treddy-se");
 check("palette navigates to a case study", new URL(page.url()).pathname === "/work/treddy-se", page.url());
 check("palette navigation keeps the document", await page.evaluate(() => (window as unknown as { marker?: boolean }).marker === true));
 
+// Vercel Analytics: one pageview per page, grouped by route template as @vercel/analytics/next did.
+const pageviews = await page.evaluate(() =>
+  ((window as unknown as { vaq?: [string, { route?: string; path?: string }][] }).vaq ?? [])
+    .filter(([event]) => event === "pageview")
+    .map(([, { route, path }]) => `${route} ${path}`),
+);
+check(
+  "analytics reports each page once with its route",
+  JSON.stringify(pageviews.slice(-2)) === JSON.stringify(["/cv /cv", "/work/[slug] /work/treddy-se"]),
+  JSON.stringify(pageviews),
+);
+
 // Back to the home page on the client: its loader runs through a server function.
 await page.locator('header a[href="/"]').first().click();
 await page.waitForURL(base.replace(/\/$/, "") + "/");

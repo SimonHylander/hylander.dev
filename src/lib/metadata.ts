@@ -1,5 +1,27 @@
 import { profile } from "@/content/profile";
 
+type OgImage = { path: string; alt: string };
+
+/** The site's own card. Next attached it to the home page and the 404 page only. */
+export const siteImage: OgImage = { path: "/opengraph-image", alt: profile.name };
+
+/** Open Graph and Twitter tags for one image. The version query changes with the renderer, as Next's hashed URLs did. */
+export function imageMeta({ path, alt }: OgImage) {
+  const url = `${new URL(path, profile.url).href}?${import.meta.env.VITE_OG_VERSION}`;
+  return [
+    { property: "og:image", content: url },
+    { property: "og:image:type", content: "image/png" },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: alt },
+    { name: "twitter:image", content: url },
+    { name: "twitter:image:alt", content: alt },
+    { name: "twitter:image:type", content: "image/png" },
+    { name: "twitter:image:width", content: "1200" },
+    { name: "twitter:image:height", content: "630" },
+  ];
+}
+
 type PageHeadInput = {
   /** Omit for the home page, which uses the bare site name. */
   title?: string;
@@ -8,7 +30,7 @@ type PageHeadInput = {
   /** ISO date. Marks the page as an Open Graph article. */
   publishedTime?: string;
   /** The page's Open Graph image route. Pages without one share none. */
-  image?: { path: string; alt: string };
+  image?: OgImage;
 };
 
 /**
@@ -19,20 +41,6 @@ export function pageHead({ title, description, path, publishedTime, image }: Pag
   const ogTitle = title ?? profile.name;
   // Next wrote the home page's URL without a trailing slash. Keep it, so canonicals do not change.
   const url = path === "/" ? new URL(profile.url).origin : new URL(path, profile.url).href;
-  const imageTags = image
-    ? [
-        { property: "og:image", content: new URL(image.path, profile.url).href },
-        { property: "og:image:type", content: "image/png" },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
-        { property: "og:image:alt", content: image.alt },
-        { name: "twitter:image", content: new URL(image.path, profile.url).href },
-        { name: "twitter:image:alt", content: image.alt },
-        { name: "twitter:image:type", content: "image/png" },
-        { name: "twitter:image:width", content: "1200" },
-        { name: "twitter:image:height", content: "630" },
-      ]
-    : [];
 
   return {
     meta: [
@@ -51,7 +59,7 @@ export function pageHead({ title, description, path, publishedTime, image }: Pag
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: ogTitle },
       { name: "twitter:description", content: description },
-      ...imageTags,
+      ...(image ? imageMeta(image) : []),
     ],
     links: [{ rel: "canonical", href: url }],
   };

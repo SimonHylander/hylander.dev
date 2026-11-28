@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import familjenLatin from "@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2?url";
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import geistMonoLatin from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
+import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Analytics } from "@vercel/analytics/react";
 import type { ReactNode } from "react";
@@ -37,22 +38,19 @@ export const Route = createRootRoute({
   loader: () => getAskSources(),
   // The answer only changes with a deploy, so client navigations never refetch it.
   staleTime: Infinity,
-  // Pages override these tags. The 404 page and pages without their own image keep the site's.
+  // Site-wide defaults. Pages override them, and the home page and the 404 page add the site's image.
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0f0c1d" },
       { name: "color-scheme", content: "dark" },
-      ...pageHead({
-        description: profile.positioning,
-        path: "/",
-        image: { path: "/opengraph-image", alt: profile.name },
-      }).meta,
+      ...pageHead({ description: profile.positioning, path: "/" }).meta,
     ],
     links: [
       { rel: "stylesheet", href: css },
       { rel: "preload", href: familjenLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+      { rel: "preload", href: geistMonoLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon/favicon.ico", sizes: "any" },
     ],
@@ -72,7 +70,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Toaster />
-        <Analytics />
+        <PageAnalytics />
         <Scripts />
       </body>
     </html>
@@ -92,4 +90,21 @@ function RootLayout() {
       <SiteFooter />
     </div>
   );
+}
+
+/**
+ * Vercel Analytics with the route template, as @vercel/analytics/next sent it, so /work/treddy-se
+ * groups under /work/[slug]. Passing a route turns off the script's own history tracking.
+ */
+function PageAnalytics() {
+  const { path, route } = useRouterState({
+    // Path and route both come from the deepest match, so they change together in one pageview.
+    // A 404 matches only the root, which has no path of its own.
+    select: ({ location, matches }) => {
+      const match = matches.at(-1);
+      if (!match || match.routeId === "__root__") return { path: location.pathname, route: location.pathname };
+      return { path: match.pathname, route: match.fullPath.replace(/\$(\w+)/g, "[$1]") };
+    },
+  });
+  return <Analytics path={path} route={route} />;
 }

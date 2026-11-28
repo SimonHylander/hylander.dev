@@ -8,7 +8,6 @@ import { profile } from "@/content/profile";
 import { pageHead } from "@/lib/metadata";
 
 export const Route = createFileRoute("/work/$slug")({
-  // Every case study is linked from the home page, so the prerender crawl reaches each one.
   loader: ({ params }) => {
     const index = work.entries.findIndex((entry) => entry.slug === params.slug);
     if (index === -1) throw notFound();
