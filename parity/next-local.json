@@ -5,7 +5,7 @@
       "status": 200,
       "location": null,
       "contentType": "text/html",
-      "bytes": 226217,
+      "bytes": 226481,
       "html": {
         "lang": "en",
         "title": "Simon Hylander",
@@ -670,6 +670,84 @@
         ]
       }
     },
+    "/work/treddy-se/does-not-exist": {
+      "status": 404,
+      "location": null,
+      "contentType": "text/html",
+      "bytes": 23211,
+      "html": {
+        "lang": "en",
+        "title": "Simon Hylander",
+        "meta": {
+          "charset": "utf-8",
+          "viewport": "width=device-width, initial-scale=1",
+          "robots": "noindex",
+          "theme-color": "#0f0c1d",
+          "color-scheme": "dark",
+          "description": "Senior Software Engineer in Stockholm. I build integration platforms, web apps and AI tools.",
+          "og:title": "Simon Hylander",
+          "og:description": "Senior Software Engineer in Stockholm. I build integration platforms, web apps and AI tools.",
+          "og:url": "https://hylander.dev",
+          "og:site_name": "Simon Hylander",
+          "og:image": "https://hylander.dev/opengraph-image",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Simon Hylander",
+          "og:type": "website",
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Simon Hylander",
+          "twitter:description": "Senior Software Engineer in Stockholm. I build integration platforms, web apps and AI tools.",
+          "twitter:image": "https://hylander.dev/opengraph-image",
+          "twitter:image:alt": "Simon Hylander",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "links": {
+          "icon image/svg+xml": "/logo.svg",
+          "icon any": "/favicon/favicon.ico"
+        },
+        "jsonLd": [
+          {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": "Simon Hylander",
+            "url": "https://hylander.dev",
+            "email": "mailto:hylandersimon@gmail.com",
+            "jobTitle": "Full Stack Engineer",
+            "worksFor": {
+              "@type": "Organization",
+              "name": "Proposales"
+            },
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Stockholm"
+            },
+            "sameAs": [
+              "https://github.com/SimonHylander",
+              "https://www.linkedin.com/in/simonhylander",
+              "https://x.com/simon_hylander"
+            ]
+          }
+        ],
+        "headings": [
+          "h1 Page not found",
+          "h2 Email me"
+        ],
+        "text": "Work CV Contact Jump to ⌘K Actions Copy email Pages Work CV Projects Treddy.se Next.js Migration AI code review at Byggdagboken Uppgraderingspaket Elsewhere GitHub ↗ LinkedIn ↗ X ↗ ↑ ↓ to move ↵ to open esc to close 404 Page not found This page does not exist. Go to the home page . Email me hylandersimon@gmail.com Copy Stockholm GitHub LinkedIn X",
+        "hrefs": [
+          "/",
+          "/#contact",
+          "/#work",
+          "/cv",
+          "https://github.com/SimonHylander",
+          "https://www.linkedin.com/in/simonhylander",
+          "https://x.com/simon_hylander",
+          "mailto:hylandersimon@gmail.com"
+        ]
+      }
+    },
     "/resume": {
       "status": 308,
       "location": "/cv",
@@ -708,7 +786,7 @@
     }
   },
   "jsBytes": {
-    "/": 930264,
+    "/": 936413,
     "/cv": 634909,
     "/work/treddy-se": 652345,
     "/work/byggdagboken-migration": 647015,

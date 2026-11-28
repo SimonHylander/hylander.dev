@@ -34,6 +34,7 @@ const fixedPaths = [
   "/logo.svg",
   "/favicon/favicon.ico",
   "/does-not-exist",
+  "/work/treddy-se/does-not-exist",
   "/resume",
   "/work/treddy",
   "/projects",
