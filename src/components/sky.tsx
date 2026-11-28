@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
-/** Most pixels the shader draws per frame. Larger viewports render below CSS resolution and scale up. */
-const PIXEL_BUDGET = 800_000;
+/** Most pixels the shader draws per frame. Up to this, it renders at the device's pixel density. */
+const PIXEL_BUDGET = 1_400_000;
 /** Clouds move slowly, so 30 frames a second is enough. */
 const FRAME_MS = 1000 / 30;
 
@@ -28,7 +28,8 @@ uniform vec3 u_sky;
 uniform vec3 u_shade;
 uniform vec3 u_lit;
 
-const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);
+// Moonlight from the upper left, slightly in front.
+const vec3 LIGHT = vec3(-0.55, 0.65, 0.52);
 
 // A repeatable random point in 0..1 for each grid cell.
 vec2 scatter(vec2 p) {
@@ -51,55 +52,96 @@ float noise(vec2 p) {
   );
 }
 
-// A field of domes, one around a point in every cell. The points circle slower than the clouds
-// drift, so the domes swell and merge without the bank losing its shape. A smooth minimum over the neighbours rounds the seams between cells.
-float domes(vec2 p, float t) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  float sum = 0.0;
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 cell = vec2(float(x), float(y));
-      vec2 point = 0.5 + 0.38 * sin(t + 6.2831853 * scatter(i + cell));
-      vec2 d = cell + point - f;
-      sum += pow(dot(d, d) + 0.0001, -3.0);
-    }
-  }
-  return 1.0 - sqrt(pow(sum, -1.0 / 3.0));
+// How much cloud a spot can hold: broad drifting masses, raised toward a bank that builds toward
+// the bottom right of the screen and stays clear at the top. The bank rises less on a narrow
+// screen, where the content spans the full width.
+float room(vec2 p) {
+  vec2 uv = vec2(p.x, p.y) * u_unit / u_view + vec2(0.0, u_rise / u_view.y);
+  float lift = 0.3 * min(u_view.x / u_view.y, 1.7);
+  float bank = smoothstep(0.05, 0.95, 0.86 - uv.y + lift * smoothstep(0.35, 1.0, uv.x));
+  return 0.6 * noise(p * 0.5 + vec2(u_time * 0.004, 0.0)) + mix(-0.75, 0.45, bank);
 }
 
-// Cloud density: broad masses, three sizes of dome for the cauliflower edge of cumulus, then wisps.
-float density(vec2 p) {
-  float t = u_time;
-  vec2 q = p * 0.5 + vec2(t * 0.004, 0.0);
-  float mass = 0.6 * noise(q) + 0.3 * noise(TURN * q * 2.0 + vec2(t * 0.003, 0.0));
-  vec2 r = p + vec2(t * 0.008, 0.0);
-  r += 0.07 * vec2(noise(r * 2.3), noise(r * 2.3 + 31.7));
-  float puff = 0.55 * domes(r * 1.6, t * 0.011) + 0.3 * domes(TURN * r * 3.3, t * 0.016) + 0.15 * domes(r * 6.9, t * 0.024);
-  float wisp = 0.03 * noise(r * 11.0) + 0.015 * noise(r * 23.0);
-  return mass + puff + wisp;
+// The clouds are puffs: domes seen from the front, flat at the rim so overlapping puffs meet in
+// soft creases. For one pixel these track:
+float outline = -1.0;    // the largest (radius - distance) over all puffs: > 0 inside a cloud
+vec2 incline = vec2(0.0); // how steeply the cloud surface rises, summed over the sizes of puff
+
+// One size of puff, one per grid cell, each centred on a point that circles slowly in its cell.
+// A puff grows where its centre has room between from and to, so clouds form and dissolve as
+// whole puffs. Overlapping puffs blend through a smooth maximum.
+void puffs(vec2 p, vec2 drift, float cell, float radius, float t, float from, float to, float weight) {
+  vec2 g = (p + drift) / cell;
+  vec2 i = floor(g);
+  vec2 f = fract(g);
+  float k = 2.5 / radius;
+  float sum = 1.0;
+  vec2 rise = vec2(0.0);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 n = vec2(float(x), float(y));
+      vec2 seed = scatter(i + n);
+      vec2 centre = n + 0.5 + 0.34 * sin(t + 6.2831853 * seed);
+      float fade = smoothstep(from, to, room((i + centre) * cell - drift));
+      float r = radius * (0.65 + 0.35 * seed.y) * fade + 0.0001;
+      vec2 offset = (f - centre) * cell;
+      float d2 = dot(offset, offset);
+      outline = max(outline, r - sqrt(d2));
+      float inner = max(1.0 - d2 / (r * r), 0.0);
+      float edge = sqrt(inner);
+      float e = exp(k * r * inner * edge);
+      sum += e - 1.0;
+      rise -= e * 3.0 * edge / r * offset;
+    }
+  }
+  incline += weight * rise / sum;
+}
+
+// Small round bumps: 1 at their centres, falling toward the creases between them, round at the top. Carving the
+// creases into every edge gives the cauliflower outline of cumulus.
+float bumps(vec2 p, float cell, float t) {
+  vec2 i = floor(p / cell);
+  vec2 f = fract(p / cell);
+  float best = 0.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 n = vec2(float(x), float(y));
+      vec2 centre = n + 0.5 + 0.34 * sin(t + 6.2831853 * scatter(i + n + 19.0));
+      vec2 offset = (f - centre) / 0.75;
+      best = max(best, 1.0 - dot(offset, offset));
+    }
+  }
+  return best;
 }
 
 void main() {
   vec2 px = gl_FragCoord.xy / u_ratio;
-  vec2 uv = px / u_view;
   float fromTop = u_view.y - px.y;
   vec2 p = vec2(px.x, px.y - u_rise) / u_unit;
+  float t = u_time;
+  // One buffer pixel, in noise units.
+  float pixel = 1.0 / (u_unit * u_ratio);
 
-  // Clear at the top, where the canvas meets the top bar. The bank builds toward the bottom right,
-  // and rises less on a narrow screen, where the content spans the full width.
-  float lift = 0.3 * min(u_view.x / u_view.y, 1.7);
-  float bank = smoothstep(0.05, 0.95, 0.86 - uv.y + lift * smoothstep(0.35, 1.0, uv.x));
-  float edge = mix(1.25, 0.3, bank);
-  float d = density(p);
-  float cover = smoothstep(edge, edge + 0.1, d) * smoothstep(0.0, 90.0, fromTop);
+  // Large puffs fill the core and medium ones form the lobes along its edge. Small bumps scallop
+  // every outline.
+  vec2 drift = vec2(t * 0.008, 0.0);
+  puffs(p, drift, 0.5, 0.38, t * 0.011, 0.1, 0.3, 1.0);
+  puffs(p, drift + vec2(3.1, 1.7), 0.27, 0.22, t * 0.016, -0.02, 0.14, 0.55);
+  // Deep in the bank the cloud is solid, so gaps between puffs open only near its edges.
+  outline = max(outline, 0.6 * (room(p) - 0.25));
+  // The carve also hides a new puff until it is a few pixels across.
+  float scalloped = outline - 0.012 - 0.045 * (1.0 - bumps(p + drift + vec2(7.3, 5.9), 0.1, t * 0.024));
+  float cover = smoothstep(-pixel, pixel, scalloped) * smoothstep(0.0, 90.0, fromTop);
 
-  // Light from the upper left: compare the density one step toward it.
-  float toward = density(p + vec2(-0.03, 0.04));
-  float lit = smoothstep(-0.1, 0.16, d - toward);
+  // The surface is lit by the moon: bright where it faces the light, dark on the far side of each
+  // puff and in the creases between them.
+  vec3 normal = normalize(vec3(-1.2 * incline, 1.0));
+  float light = smoothstep(-0.2, 1.0, dot(normal, normalize(LIGHT)));
 
-  // Shade is plum 2 and the brightest cloud is plum 3, so hairlines and muted text stay clear of it.
-  vec3 color = mix(u_sky, mix(u_shade, u_lit, lit), cover * u_gain);
+  // Shadow is between plum and plum 2, the brightest cloud is plum 3, so hairlines and muted text
+  // stay clear of it.
+  vec3 body = mix(mix(u_sky, u_shade, 0.5), u_lit, light);
+  vec3 color = mix(u_sky, body, cover * u_gain);
 
   // Dither, so the dark steps do not band. None on clear sky, which stays the exact page color.
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -186,7 +228,7 @@ export function Sky() {
       if (state === drawn || width === 0 || height === 0) return;
       drawn = state;
 
-      const scale = Math.min(1, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      const scale = Math.min(window.devicePixelRatio, Math.sqrt(PIXEL_BUDGET / (width * height)));
       const bufferWidth = Math.round(width * scale);
       const bufferHeight = Math.round(height * scale);
       if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
