@@ -5,9 +5,10 @@ type OgImage = { path: string; alt: string };
 /** The site's own card. Next attached it to the home page and the 404 page only. */
 export const siteImage: OgImage = { path: "/opengraph-image", alt: profile.name };
 
-/** Open Graph and Twitter tags for one image. The version query changes with the renderer, as Next's hashed URLs did. */
+/** Open Graph and Twitter tags for one image. The version query changes with the image route, as Next's hashed URLs did. */
 export function imageMeta({ path, alt }: OgImage) {
-  const url = `${new URL(path, profile.url).href}?${import.meta.env.VITE_OG_VERSION}`;
+  const version = path === siteImage.path ? import.meta.env.VITE_OG_SITE_VERSION : import.meta.env.VITE_OG_WORK_VERSION;
+  const url = `${new URL(path, profile.url).href}?${version}`;
   return [
     { property: "og:image", content: url },
     { property: "og:image:type", content: "image/png" },

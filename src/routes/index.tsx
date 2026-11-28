@@ -1,6 +1,6 @@
 import { createFileRoute, useLoaderData } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeader } from "@tanstack/react-start/server";
+import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { AiWorkflowSection } from "@/components/ai-workflow-section";
 import { AskSection } from "@/components/ask-section";
 import { CareerTimeline } from "@/components/career-timeline";
@@ -21,8 +21,11 @@ const github = profile.socials.find(({ label }) => label === "GitHub");
  */
 const getHeatmap = createServerFn().handler(async () => {
   const days = SHOW_HEATMAP && github ? await getContributions(new URL(github.href).pathname.slice(1)) : null;
-  // A failed GitHub fetch is not cached for a day.
-  if (days) setResponseHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=86400");
+  // Only the direct call from a client navigation gets this header. The server render of / is cached by
+  // its ISR rule, and a failed GitHub fetch is not cached for a day.
+  if (days && getRequestUrl().pathname.startsWith("/_serverFn/")) {
+    setResponseHeader("Cache-Control", "public, max-age=0, s-maxage=86400, stale-while-revalidate=86400");
+  }
   return days;
 });
 

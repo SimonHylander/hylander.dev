@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "pnpm typecheck && vite build",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.production --env-file-if-exists=.env.local --env-file-if-exists=.env.production.local .output/server/index.mjs",
     "lint": "eslint .",
     "typecheck": "tsr generate && tsc --noEmit",
