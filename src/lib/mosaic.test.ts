@@ -57,22 +57,27 @@ test("the hero split keeps two convex, roundable shards across every spring stat
   }
 });
 
-// Fracturing the "See the work" shard must partition its full rounded area with no gaps or overlap
+// Fracturing either hero shard must partition its full rounded area with no gaps or overlap
 // and split into opposing halves along a jagged primary diagonal crack.
-test("fracturePolygon tiles the work shard across both sides of the diagonal crack", () => {
+test("fracturePolygon tiles both hero shards across both sides of the diagonal crack", () => {
   const rect = { left: 100, top: 200, width: 576 };
-  for (const split of [heroSplit.rest, heroSplit.open[0]] as const) {
-    const { corners, radiusPx } = heroShardScreenGeometry(rect, split, 0);
-    const impact = [rect.left + 180, rect.top + 110] as const;
-    const { pieces, cracks } = fracturePolygon(corners, radiusPx, impact, 777);
+  const cases = [
+    { index: 0 as const, split: heroSplit.rest, impact: [rect.left + 180, rect.top + 110] as const, mirror: false },
+    { index: 0 as const, split: heroSplit.open[0], impact: [rect.left + 180, rect.top + 110] as const, mirror: false },
+    { index: 1 as const, split: heroSplit.rest, impact: [rect.left + 400, rect.top + 70] as const, mirror: true },
+    { index: 1 as const, split: heroSplit.open[1], impact: [rect.left + 400, rect.top + 70] as const, mirror: true },
+  ];
+  for (const { index, split, impact, mirror } of cases) {
+    const { corners, radiusPx } = heroShardScreenGeometry(rect, split, index);
+    const { pieces, cracks } = fracturePolygon(corners, radiusPx, impact, 777, mirror);
 
-    assert.ok(pieces.length >= 10, `expected at least 10 shards, got ${pieces.length}`);
-    assert.ok(pieces.some((p) => p.side === 1), "missing upper-right shards");
-    assert.ok(pieces.some((p) => p.side === -1), "missing lower-left shards");
-    assert.ok(cracks.some((c) => c.primary), "missing primary diagonal fracture segments");
+    assert.ok(pieces.length >= 10, `shard ${index}: expected at least 10 shards, got ${pieces.length}`);
+    assert.ok(pieces.some((p) => p.side === 1), `shard ${index}: missing upper-right shards`);
+    assert.ok(pieces.some((p) => p.side === -1), `shard ${index}: missing lower-left shards`);
+    assert.ok(cracks.some((c) => c.primary), `shard ${index}: missing primary diagonal fracture segments`);
 
     const wholeArea = polygonArea(round(corners, radiusPx));
     const sumArea = pieces.reduce((acc, p) => acc + p.area, 0);
-    assert.ok(Math.abs(sumArea - wholeArea) / wholeArea < 0.005, `area drift: ${sumArea} vs ${wholeArea}`);
+    assert.ok(Math.abs(sumArea - wholeArea) / wholeArea < 0.005, `shard ${index}: area drift ${sumArea} vs ${wholeArea}`);
   }
 });
