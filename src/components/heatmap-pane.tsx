@@ -146,11 +146,11 @@ export function HeatmapPane({
       onPointerDown={onPointerDown}
       onClick={onPaneClick}
       data-shatter={phase === "idle" ? undefined : phase}
-      className={`${hasShattered ? "" : "reveal [--reveal-step:6] "}heatmap-pane glass max-w-xl cursor-pointer rounded-lg p-5`}
+      className={`${hasShattered ? "" : "reveal [--reveal-step:6] "}heatmap-pane glass max-w-2xl cursor-pointer rounded-lg p-6 sm:p-7`}
     >
       <GlassLight />
-      <div className="mx-auto w-max max-w-full">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
+      <div className="w-full">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-5">
           <h2 id="shipping-heading" className="section-heading">
             Shipping
           </h2>

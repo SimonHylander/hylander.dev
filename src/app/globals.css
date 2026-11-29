@@ -689,13 +689,13 @@
 }
 
 .heat-cell {
-  width: 8px;
-  height: 8px;
-  min-width: 8px;
-  border-radius: 2px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  border-radius: 4px;
   padding: 0;
   animation: paint 520ms var(--ease) backwards;
-  animation-delay: calc(900ms + var(--week, 0) * 20ms + var(--weekday, 0) * 12ms);
+  animation-delay: calc(900ms + var(--week, 0) * 24ms + var(--weekday, 0) * 12ms);
 }
 
 @media (hover: hover) {
