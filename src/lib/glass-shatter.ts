@@ -5,9 +5,9 @@ import { channels } from "./shader";
 const MAX_RATIO = 2;
 const CAMERA_Z = 920;
 const THICKNESS = 6;
-const CRACK_MS = 115;
-const SCROLL_MS = 320;
-const DURATION_MS = 1040;
+const CRACK_MS = 220;
+const SCROLL_MS = 600;
+const DURATION_MS = 1850;
 
 const vertexShader = /* glsl */ `
 attribute vec3 a_pos;
@@ -390,9 +390,9 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     const dist = Math.hypot(dx, dy) || 1;
     // Normalized lightness (small splinters fly and tumble faster than heavy outer plates).
     const lightness = 1 - Math.sqrt(piece.area / maxArea) * 0.65;
-    const cleavage = (170 + lightness * 110) * piece.side;
-    const shear = (35 + lightness * 55) * piece.side;
-    const radial = (70 + (140 / (1 + dist / 140))) * lightness;
+    const cleavage = (105 + lightness * 75) * piece.side;
+    const shear = (22 + lightness * 35) * piece.side;
+    const radial = (45 + (95 / (1 + dist / 140))) * lightness;
     const jitter = ((index * 37) % 11) / 10 - 0.5;
 
     return {
@@ -402,14 +402,14 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
       y: piece.center[1],
       z: 0,
       vx: normal[0] * cleavage + tangent[0] * shear + (dx / dist) * radial,
-      vy: normal[1] * cleavage + tangent[1] * shear + (dy / dist) * radial - 25 * lightness,
-      vz: (piece.side * 55 + jitter * 120) * (0.6 + lightness * 0.6),
+      vy: normal[1] * cleavage + tangent[1] * shear + (dy / dist) * radial - 18 * lightness,
+      vz: (piece.side * 40 + jitter * 85) * (0.6 + lightness * 0.6),
       rx: 0,
       ry: 0,
       rz: 0,
-      vrx: (-piece.side * 1.6 + jitter * 2.4) * (0.7 + lightness * 1.1),
-      vry: (piece.side * 2.1 + jitter * 2.6) * (0.7 + lightness * 1.1),
-      vrz: (piece.side * 1.1 + jitter * 1.8) * (0.6 + lightness),
+      vrx: (-piece.side * 0.95 + jitter * 1.45) * (0.7 + lightness * 1.05),
+      vry: (piece.side * 1.25 + jitter * 1.6) * (0.7 + lightness * 1.05),
+      vrz: (piece.side * 0.68 + jitter * 1.1) * (0.6 + lightness),
     };
   });
 
@@ -422,14 +422,14 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     const y = seg ? seg.from[1] + (seg.to[1] - seg.from[1]) * t : impact[1];
     const side = index % 2 === 0 ? 1 : -1;
     const spread = ((index * 19) % 11) / 10 - 0.5;
-    const speed = 220 + ((index * 53) % 170);
+    const speed = 135 + ((index * 53) % 110);
     return {
       x,
       y,
-      vx: normal[0] * side * speed + tangent[0] * spread * 140,
-      vy: normal[1] * side * speed + tangent[1] * spread * 140 - 40,
+      vx: normal[0] * side * speed + tangent[0] * spread * 90,
+      vy: normal[1] * side * speed + tangent[1] * spread * 90 - 28,
       angle: spread * Math.PI,
-      spin: side * (6 + (index % 5) * 1.8),
+      spin: side * (3.6 + (index % 5) * 1.1),
       size: 2.2 + (index % 3) * 1.4,
       color: index % 3 === 0 ? "rgba(182, 214, 255," : index % 3 === 1 ? "rgba(222, 182, 255," : "rgba(242, 236, 255,",
     };
@@ -485,19 +485,19 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     const flyDuration = DURATION_MS - CRACK_MS;
     const t = Math.min(1, flyTime / flyDuration);
     // Smooth exponential ease-out fade after the shards have visibly separated.
-    const alpha = t < 0.45 ? 1 : Math.pow(1 - (t - 0.45) / 0.55, 1.8);
-    const flash = Math.max(0, 1 - flyTime / 170);
+    const alpha = t < 0.55 ? 1 : Math.pow(1 - (t - 0.55) / 0.45, 1.8);
+    const flash = Math.max(0, 1 - flyTime / 300);
 
     // Quick crack afterglow fading out right after separation.
-    if (flyTime < 90) {
-      drawCracks(fx, cracks, impact, 1, 1 - flyTime / 90);
+    if (flyTime < 160) {
+      drawCracks(fx, cracks, impact, 1, 1 - flyTime / 160);
     }
 
     // Step and draw micro-splinters.
-    const drag = Math.exp(-1.15 * dt);
+    const drag = Math.exp(-0.85 * dt);
     for (const s of splinters) {
       s.vx *= drag;
-      s.vy = s.vy * drag + 580 * dt;
+      s.vy = s.vy * drag + 280 * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.angle += s.spin * dt;
@@ -517,10 +517,10 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     }
 
     // Step rigid-body physics for the 3D shards.
-    const bodyDrag = Math.exp(-0.9 * dt);
+    const bodyDrag = Math.exp(-0.65 * dt);
     for (const body of bodies) {
       body.vx *= bodyDrag;
-      body.vy = body.vy * bodyDrag + 520 * dt;
+      body.vy = body.vy * bodyDrag + 250 * dt;
       body.vz *= bodyDrag;
       body.x += body.vx * dt;
       body.y += body.vy * dt;

@@ -426,7 +426,7 @@
   }
   &[data-shatter="cracking"] {
     scale: 0.992;
-    transition: scale 90ms var(--ease);
+    transition: scale 180ms var(--ease);
   }
   &[data-shatter="shattered"] {
     opacity: 0;
