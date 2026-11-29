@@ -497,101 +497,68 @@
   }
 }
 
-/* "Get in touch" glyph: two connected nodes with a live signal pulse on hover or focus. */
-@keyframes hero-signal-travel {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  56% {
-    transform: translate(18px, 12px);
-    opacity: 1;
-  }
-  66%,
-  100% {
-    transform: translate(18px, 12px);
-    opacity: 0;
-  }
+/* "Get in touch" glyph: sealed envelope whose flap opens and slides a note card out on hover. */
+.hero-envelope-rim {
+  transition: stroke 320ms var(--ease);
 }
 
-@keyframes hero-signal-echo {
-  0%,
-  52% {
-    transform: scale(1);
-    opacity: 0;
-  }
-  58% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  92%,
-  100% {
-    transform: scale(2.1);
-    opacity: 0;
-  }
+.hero-envelope-flap-closed {
+  transform-origin: 14px 7.5px;
+  transform: scaleY(1);
+  opacity: 1;
+  transition:
+    transform 200ms var(--ease) 100ms,
+    opacity 160ms var(--ease) 120ms,
+    stroke 300ms var(--ease);
 }
 
-.hero-signal-track {
-  transition: stroke 350ms var(--ease);
-}
-
-.hero-signal-beam {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 480ms var(--ease);
-}
-
-.hero-signal-origin {
-  transition: fill 300ms var(--ease);
-}
-
-.hero-signal-target {
-  transition: stroke 350ms var(--ease);
-}
-
-.hero-signal-core {
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(0);
-  transition: transform 350ms var(--ease);
-}
-
-.hero-signal-dot,
-.hero-signal-echo {
+.hero-envelope-flap-open {
+  transform-origin: 14px 7.5px;
+  transform: scaleY(0);
   opacity: 0;
+  transition:
+    transform 220ms var(--ease),
+    opacity 160ms var(--ease);
 }
 
-.hero-signal-echo {
-  transform-box: fill-box;
-  transform-origin: center;
+.hero-envelope-letter {
+  transform: translateY(6px);
+  opacity: 0;
+  transition:
+    transform 260ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+.hero-envelope-crease {
+  opacity: 0;
+  transition: opacity 220ms var(--ease);
 }
 
 .hero-shard:focus-visible,
 [data-active] > .hero-shard {
-  .hero-signal-track {
-    stroke: color-mix(in oklch, var(--ink) 50%, transparent);
-  }
-  .hero-signal-beam {
-    stroke-dashoffset: 0;
-  }
-  .hero-signal-origin {
-    fill: var(--ink);
-  }
-  .hero-signal-target {
+  .hero-envelope-rim {
     stroke: var(--ink);
   }
-  .hero-signal-core {
-    transform: scale(1);
-    transition-delay: 180ms;
+  .hero-envelope-flap-closed {
+    transform: scaleY(0);
+    opacity: 0;
+    transition-delay: 0ms;
   }
-  .hero-signal-dot {
-    animation: hero-signal-travel 1500ms cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  .hero-envelope-flap-open {
+    transform: scaleY(1);
+    opacity: 1;
+    transition-duration: 280ms;
+    transition-delay: 110ms;
   }
-  .hero-signal-echo {
-    animation: hero-signal-echo 1500ms var(--ease) infinite;
+  .hero-envelope-letter {
+    transform: translateY(-4.5px);
+    opacity: 1;
+    transition-duration: 380ms;
+    transition-delay: 140ms;
+  }
+  .hero-envelope-crease {
+    opacity: 1;
+    transition-delay: 100ms;
   }
 }
 
@@ -616,27 +583,29 @@
     .hero-card-front {
       transform: translate(3.5px, 1px) rotate(15deg);
     }
-    .hero-signal-track {
-      stroke: color-mix(in oklch, var(--ink) 50%, transparent);
-    }
-    .hero-signal-beam {
-      stroke-dashoffset: 0;
-    }
-    .hero-signal-origin {
-      fill: var(--ink);
-    }
-    .hero-signal-target {
+    .hero-envelope-rim {
       stroke: var(--ink);
     }
-    .hero-signal-core {
-      transform: scale(1);
-      transition-delay: 180ms;
+    .hero-envelope-flap-closed {
+      transform: scaleY(0);
+      opacity: 0;
+      transition-delay: 0ms;
     }
-    .hero-signal-dot {
-      animation: hero-signal-travel 1500ms cubic-bezier(0.45, 0, 0.2, 1) infinite;
+    .hero-envelope-flap-open {
+      transform: scaleY(1);
+      opacity: 1;
+      transition-duration: 280ms;
+      transition-delay: 110ms;
     }
-    .hero-signal-echo {
-      animation: hero-signal-echo 1500ms var(--ease) infinite;
+    .hero-envelope-letter {
+      transform: translateY(-4.5px);
+      opacity: 1;
+      transition-duration: 380ms;
+      transition-delay: 140ms;
+    }
+    .hero-envelope-crease {
+      opacity: 1;
+      transition-delay: 100ms;
     }
   }
 }
@@ -1110,11 +1079,6 @@ html:active-view-transition-type(case-study)::view-transition-old(root) {
 
   .mosaic-shard:hover {
     scale: none;
-  }
-
-  .hero-signal-dot,
-  .hero-signal-echo {
-    animation: none !important;
   }
 
   ::view-transition-group(*),

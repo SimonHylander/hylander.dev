@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import {
   animateHeroSplit,
   cutHeroSplit,
@@ -57,30 +57,48 @@ function WorkHelixGlyph() {
   );
 }
 
-/** Connected nodes with a traveling signal pulse echoing PartnerGraph. */
-function ContactPulseGlyph() {
+/** Sealed envelope whose flap flips open and slides a note card out on hover. */
+function ContactEnvelopeGlyph() {
+  const clipId = useId();
   return (
     <svg aria-hidden viewBox="0 0 28 24" className="arrow-drop size-6 shrink-0 overflow-visible sm:size-7">
-      <line
-        x1="5"
-        y1="6"
-        x2="23"
-        y2="18"
-        className="hero-signal-track stroke-ink/30 stroke-[1.4] [stroke-linecap:round]"
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="3.5" y="-4" width="21" height="24" />
+        </clipPath>
+      </defs>
+      <path
+        d="M3.8 7.5 L14 1.5 L24.2 7.5 Z"
+        className="hero-envelope-flap-open fill-plum-2 stroke-ink stroke-[1.3] [stroke-linejoin:round]"
       />
-      <line
-        x1="5"
-        y1="6"
-        x2="23"
-        y2="18"
-        pathLength={1}
-        className="hero-signal-beam stroke-ink stroke-[1.5] [stroke-linecap:round]"
+      <rect x="3" y="7" width="22" height="13.5" rx="2.2" className="fill-plum-2/85" />
+      <g clipPath={`url(#${clipId})`}>
+        <g className="hero-envelope-letter">
+          <rect x="6.5" y="9" width="15" height="11" rx="1.5" className="fill-plum-3 stroke-ink/80 stroke-[1.25]" />
+          <line x1="9.2" y1="12.2" x2="18.8" y2="12.2" className="stroke-ink/80 stroke-[1.3] [stroke-linecap:round]" />
+          <line x1="9.2" y1="15.2" x2="15.4" y2="15.2" className="stroke-ink/40 stroke-[1.2] [stroke-linecap:round]" />
+        </g>
+      </g>
+      <path
+        d="M3 8.8 L14 14.8 L25 8.8 L25 18.3 A2.2 2.2 0 0 1 22.8 20.5 L5.2 20.5 A2.2 2.2 0 0 1 3 18.3 Z"
+        className="fill-plum-2"
       />
-      <circle cx="5" cy="6" r="2.2" className="hero-signal-origin fill-muted" />
-      <circle cx="23" cy="18" r="3.4" className="hero-signal-echo fill-none stroke-ink/70 stroke-[1.2]" />
-      <circle cx="23" cy="18" r="3.4" className="hero-signal-target fill-plum-2 stroke-muted stroke-[1.5]" />
-      <circle cx="23" cy="18" r="1.4" className="hero-signal-core fill-ink" />
-      <circle cx="5" cy="6" r="2" className="hero-signal-dot fill-ink" />
+      <path
+        d="M3.8 8.6 L14 14.6 L24.2 8.6"
+        className="hero-envelope-crease fill-none stroke-ink/25 stroke-[1.1] [stroke-linecap:round] [stroke-linejoin:round]"
+      />
+      <rect
+        x="3"
+        y="7"
+        width="22"
+        height="13.5"
+        rx="2.2"
+        className="hero-envelope-rim fill-none stroke-muted stroke-[1.4]"
+      />
+      <path
+        d="M3.8 8 L14 14.4 L24.2 8"
+        className="hero-envelope-flap-closed fill-none stroke-muted stroke-[1.4] [stroke-linecap:round] [stroke-linejoin:round]"
+      />
     </svg>
   );
 }
@@ -136,7 +154,7 @@ export function HeroActions({ projectCount, email }: { projectCount: number; ema
           >
             <span className="flex items-center gap-3 font-medium sm:text-xl">
               Get in touch
-              <ContactPulseGlyph />
+              <ContactEnvelopeGlyph />
             </span>
             <span
               aria-hidden
