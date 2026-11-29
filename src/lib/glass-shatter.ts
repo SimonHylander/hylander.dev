@@ -230,6 +230,7 @@ function buildGeometry(pieces: readonly ShatterPiece[]) {
 
 function drawCracks(
   ctx: CanvasRenderingContext2D,
+  outer: readonly Point[],
   cracks: readonly CrackSegment[],
   impact: Point,
   progress: number,
@@ -237,6 +238,13 @@ function drawCracks(
   longBuild = false,
 ) {
   ctx.save();
+  if (outer.length >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(outer[0]![0], outer[0]![1]);
+    for (let i = 1; i < outer.length; i++) ctx.lineTo(outer[i]![0], outer[i]![1]);
+    ctx.closePath();
+    ctx.clip();
+  }
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -368,7 +376,7 @@ export function shatterGlass({
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
 
   const seed = Math.abs(Math.round(impact[0] * 73 + impact[1] * 139)) || 42;
-  const { pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed, shape);
+  const { outer, pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed, shape);
   if (pieces.length === 0) return null;
 
   const { data, ranges } = buildGeometry(pieces);
@@ -495,13 +503,18 @@ export function shatterGlass({
     fx.setTransform(ratio, 0, 0, ratio, 0, 0);
     fx.clearRect(0, 0, width, height);
 
+    if (!scrolled && elapsed >= actionMs) {
+      scrolled = true;
+      onScroll();
+    }
+
     if (elapsed < crackMs) {
       const linear = Math.min(1, elapsed / (crackMs * (longBuild ? 0.94 : 0.85)));
       // For long builds, step the crack wave through brief tension pauses so it spider-webs in bursts.
       const progress = longBuild
         ? Math.min(1, linear + 0.045 * Math.sin(linear * Math.PI * 6) * (1 - linear * 0.4))
         : linear;
-      drawCracks(fx, cracks, impact, Math.max(0, progress), 1, longBuild);
+      drawCracks(fx, outer, cracks, impact, Math.max(0, progress), 1, longBuild);
       frame = requestAnimationFrame(tick);
       return;
     }
@@ -509,11 +522,6 @@ export function shatterGlass({
     if (!broke) {
       broke = true;
       onBreak();
-    }
-
-    if (!scrolled && elapsed >= actionMs) {
-      scrolled = true;
-      onScroll();
     }
 
     const flyTime = elapsed - crackMs;
@@ -525,7 +533,7 @@ export function shatterGlass({
 
     // Quick crack afterglow fading out right after separation.
     if (flyTime < 160) {
-      drawCracks(fx, cracks, impact, 1, 1 - flyTime / 160, longBuild);
+      drawCracks(fx, outer, cracks, impact, 1, 1 - flyTime / 160, longBuild);
     }
 
     // Step and draw micro-splinters.

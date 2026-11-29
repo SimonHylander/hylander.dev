@@ -5,9 +5,27 @@ import type { Point } from "@/lib/polygon";
 import { GlassLight } from "./glass";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
-const CRACK_MS = 1650;
-const NAVIGATE_MS = 2150;
+const CRACK_MS = 1550;
+// Kick off the cross-origin navigation right as the glass breaks so GitHub's response commits
+// mid-explosion instead of waiting ~1s after the shards have scattered.
+const NAVIGATE_MS = 1480;
 const DURATION_MS = 3100;
+
+let preconnectedOrigin: string | null = null;
+
+function preconnect(href: string) {
+  try {
+    const { origin } = new URL(href);
+    if (preconnectedOrigin === origin) return;
+    preconnectedOrigin = origin;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = origin;
+    document.head.append(link);
+  } catch {
+    // Ignore malformed URLs.
+  }
+}
 
 type PanePhase = "idle" | "cracking" | "shattered";
 
@@ -50,6 +68,7 @@ export function HeatmapPane({
 
   const triggerShatter = async (impact: Point) => {
     if (phase !== "idle") return;
+    preconnect(href);
     const pane = paneRef.current;
     if (!pane) {
       window.location.assign(href);
@@ -123,6 +142,7 @@ export function HeatmapPane({
   return (
     <div
       ref={paneRef}
+      onPointerEnter={() => preconnect(href)}
       onPointerDown={onPointerDown}
       onClick={onPaneClick}
       data-shatter={phase === "idle" ? undefined : phase}
