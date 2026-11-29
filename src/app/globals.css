@@ -451,7 +451,7 @@
 
   &[data-shatter="cracking"] {
     --glass-fill: color-mix(in oklch, var(--plum-3) 68%, transparent);
-    animation: heatmap-tension 1650ms linear forwards;
+    animation: heatmap-tension 1550ms linear forwards;
   }
   &[data-shatter="shattered"] {
     opacity: 0;

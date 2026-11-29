@@ -26,6 +26,8 @@ export type CrackSegment = {
 };
 
 export type FractureResult = {
+  /** Rounded outer boundary of the intact pane in screen CSS px, for clipping cracks flush to the rim. */
+  outer: readonly Point[];
   pieces: readonly ShatterPiece[];
   cracks: readonly CrackSegment[];
   /** Unit normal pointing up-right perpendicular to the main diagonal crack. */
@@ -281,5 +283,5 @@ export function fracturePolygon(
     return { from: near, to: far, primary, start, end };
   });
 
-  return { pieces, cracks, normal, tangent };
+  return { outer, pieces, cracks, normal, tangent };
 }
