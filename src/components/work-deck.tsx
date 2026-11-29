@@ -7,6 +7,9 @@ import { formatYears } from "@/lib/format";
 import { WorkDeckViewer } from "./work-deck-viewer";
 
 const count = work.entries.length;
+const since = Math.min(
+  ...work.entries.flatMap(({ period }) => (period ? [Number(period.start.slice(0, 4))] : [])),
+);
 const position = (index: number) =>
   `${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
 
@@ -27,7 +30,7 @@ export function WorkDeck() {
             className="deck-heading text-claim font-semibold tracking-[-0.025em] text-balance"
           >
             Projects.{" "}
-            <span className="text-muted">Open one to see it working.</span>
+            <span className="text-muted">What I&apos;ve built since {since}.</span>
           </h2>
         }
         items={work.entries.map((entry, index) => ({
