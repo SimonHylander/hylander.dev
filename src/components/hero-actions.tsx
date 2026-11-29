@@ -180,7 +180,7 @@ export function HeroActions({ projectCount, email }: { projectCount: number; ema
       corners,
       radiusPx,
       impact,
-      mirror: index === 1,
+      shape: index === 1 ? "wedge-mirror" : "wedge",
       onBreak: () => {
         setPhase(index, "shattered");
         splitRef.current?.release();

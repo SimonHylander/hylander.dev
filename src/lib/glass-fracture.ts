@@ -93,17 +93,19 @@ function isOuterEdge(a: Point, b: Point, outer: readonly Point[]): boolean {
   return false;
 }
 
+export type FractureShape = "wedge" | "wedge-mirror" | "rect";
+
 /**
  * Fractures a convex glass polygon (in screen CSS px) into interlocking convex Voronoi shards
- * arranged across a jagged diagonal cleavage running from top-left toward bottom-right, with finer
- * splinters around `impact`. Returns exact zero-gap, zero-overlap pieces and their shared crack graph.
+ * arranged across a jagged diagonal cleavage, with finer splinters around `impact`. Returns exact
+ * zero-gap, zero-overlap pieces and their shared crack graph.
  */
 export function fracturePolygon(
   corners: readonly Point[],
   radiusPx: number,
   impact: Point,
   seed = 1337,
-  mirror = false,
+  shape: FractureShape = "wedge",
 ): FractureResult {
   const outer = radiusPx > 0 ? round(corners, radiusPx) : [...corners];
   const xs = outer.map(([x]) => x);
@@ -112,10 +114,15 @@ export function fracturePolygon(
   const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
   const [w, h] = [Math.max(maxX - minX, 1), Math.max(maxY - minY, 1)];
 
-  // Primary diagonal crack runs through the meat of the wedge from top-left toward bottom-right.
-  // Mirroring flips the offset from the bottom-left shard to the top-right shard.
-  const startPt: Point = [minX + w * (mirror ? 0.14 : 0.02), minY + h * 0.04];
-  const endPt: Point = [minX + w * (mirror ? 0.98 : 0.86), minY + h * 0.96];
+  // Primary diagonal crack runs through the meat of the polygon from left toward right.
+  const startPt: Point =
+    shape === "rect"
+      ? [minX + w * 0.03, minY + h * 0.16]
+      : [minX + w * (shape === "wedge-mirror" ? 0.14 : 0.02), minY + h * 0.04];
+  const endPt: Point =
+    shape === "rect"
+      ? [minX + w * 0.97, minY + h * 0.84]
+      : [minX + w * (shape === "wedge-mirror" ? 0.98 : 0.86), minY + h * 0.96];
   const diagLen = Math.hypot(endPt[0] - startPt[0], endPt[1] - startPt[1]) || 1;
   const tangent: Point = [(endPt[0] - startPt[0]) / diagLen, (endPt[1] - startPt[1]) / diagLen];
   // Up-right normal perpendicular to the diagonal (y points down, so normal has +x, -y).
@@ -127,7 +134,7 @@ export function fracturePolygon(
 
   // Two staggered rows of Voronoi seeds flanking the diagonal produce a sharp, jagged lightning
   // cleavage between side +1 (upper-right) and side -1 (lower-left).
-  const steps = 6;
+  const steps = shape === "rect" ? 7 : 6;
   for (let i = 0; i < steps; i++) {
     const tBase = (i + 0.42) / steps;
     const wave = (i % 2 === 0 ? 1 : -1) * h * (0.045 + rand() * 0.045);
@@ -154,26 +161,38 @@ export function fracturePolygon(
   }
 
   // Deeper anchor seeds keep the far corners as substantial glass plates rather than slivers.
-  seeds.push(
-    ...(mirror
-      ? [
-          { side: -1 as const, pos: [minX + w * 0.66, minY + h * 0.88] as Point },
-          { side: 1 as const, pos: [minX + w * 0.86, minY + h * 0.22] as Point },
-          { side: 1 as const, pos: [minX + w * 0.56, minY + h * 0.14] as Point },
-        ]
-      : [
-          { side: 1 as const, pos: [minX + w * 0.34, minY + h * 0.12] as Point },
-          { side: -1 as const, pos: [minX + w * 0.14, minY + h * 0.78] as Point },
-          { side: -1 as const, pos: [minX + w * 0.44, minY + h * 0.86] as Point },
-        ]),
-  );
+  if (shape === "rect") {
+    seeds.push(
+      { side: 1, pos: [minX + w * 0.32, minY + h * 0.12] },
+      { side: 1, pos: [minX + w * 0.68, minY + h * 0.14] },
+      { side: 1, pos: [minX + w * 0.9, minY + h * 0.24] },
+      { side: -1, pos: [minX + w * 0.12, minY + h * 0.78] },
+      { side: -1, pos: [minX + w * 0.4, minY + h * 0.88] },
+      { side: -1, pos: [minX + w * 0.72, minY + h * 0.88] },
+    );
+  } else {
+    seeds.push(
+      ...(shape === "wedge-mirror"
+        ? [
+            { side: -1 as const, pos: [minX + w * 0.66, minY + h * 0.88] as Point },
+            { side: 1 as const, pos: [minX + w * 0.86, minY + h * 0.22] as Point },
+            { side: 1 as const, pos: [minX + w * 0.56, minY + h * 0.14] as Point },
+          ]
+        : [
+            { side: 1 as const, pos: [minX + w * 0.34, minY + h * 0.12] as Point },
+            { side: -1 as const, pos: [minX + w * 0.14, minY + h * 0.78] as Point },
+            { side: -1 as const, pos: [minX + w * 0.44, minY + h * 0.86] as Point },
+          ]),
+    );
+  }
 
-  // Add 3 tight splinter seeds clustered near the click impact point for crisp radial fracture lines.
+  // Add tight splinter seeds clustered near the click impact point for crisp radial fracture lines.
   const impactSide = (p: Point): 1 | -1 =>
     (p[0] - startPt[0]) * normal[0] + (p[1] - startPt[1]) * normal[1] >= 0 ? 1 : -1;
-  for (let i = 0; i < 3; i++) {
-    const angle = (i / 3) * Math.PI * 2 + rand() * 0.7;
-    const radius = Math.min(w, h) * (0.08 + rand() * 0.07);
+  const splinterCount = shape === "rect" ? 5 : 3;
+  for (let i = 0; i < splinterCount; i++) {
+    const angle = (i / splinterCount) * Math.PI * 2 + rand() * 0.65;
+    const radius = Math.min(w, h) * (0.08 + rand() * 0.08);
     const pos: Point = [
       Math.max(minX + 6, Math.min(maxX - 6, impact[0] + Math.cos(angle) * radius)),
       Math.max(minY + 6, Math.min(maxY - 6, impact[1] + Math.sin(angle) * radius)),

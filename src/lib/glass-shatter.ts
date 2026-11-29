@@ -1,13 +1,13 @@
-import { fracturePolygon, type CrackSegment, type ShatterPiece } from "./glass-fracture";
+import { fracturePolygon, type CrackSegment, type FractureShape, type ShatterPiece } from "./glass-fracture";
 import type { Point } from "./polygon";
 import { channels } from "./shader";
 
 const MAX_RATIO = 2;
 const CAMERA_Z = 920;
 const THICKNESS = 6;
-const CRACK_MS = 220;
-const SCROLL_MS = 600;
-const DURATION_MS = 1850;
+const DEFAULT_CRACK_MS = 220;
+const DEFAULT_ACTION_MS = 600;
+const DEFAULT_DURATION_MS = 1850;
 
 const vertexShader = /* glsl */ `
 attribute vec3 a_pos;
@@ -234,21 +234,24 @@ function drawCracks(
   impact: Point,
   progress: number,
   fade: number,
+  longBuild = false,
 ) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Subtle impact star flash at the click coordinate.
-  const flash = Math.max(0, 1 - progress * 1.4) * fade;
-  if (flash > 0.01) {
-    const grad = ctx.createRadialGradient(impact[0], impact[1], 0, impact[0], impact[1], 44);
-    grad.addColorStop(0, `rgba(232, 224, 255, ${(0.55 * flash).toFixed(3)})`);
-    grad.addColorStop(0.45, `rgba(196, 174, 255, ${(0.22 * flash).toFixed(3)})`);
+  // Impact star flash at the click coordinate, plus rising internal tension glow during long builds.
+  const flash = Math.max(0, 1 - progress * (longBuild ? 3.2 : 1.4)) * fade;
+  const tension = longBuild ? Math.pow(progress, 2.2) * 0.45 * fade : 0;
+  if (flash > 0.01 || tension > 0.01) {
+    const radius = longBuild ? 58 + progress * 24 : 44;
+    const grad = ctx.createRadialGradient(impact[0], impact[1], 0, impact[0], impact[1], radius);
+    grad.addColorStop(0, `rgba(232, 224, 255, ${(0.55 * flash + 0.35 * tension).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(196, 174, 255, ${(0.22 * flash + 0.18 * tension).toFixed(3)})`);
     grad.addColorStop(1, "rgba(196, 174, 255, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(impact[0], impact[1], 44, 0, Math.PI * 2);
+    ctx.arc(impact[0], impact[1], radius, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -257,23 +260,32 @@ function drawCracks(
     const t = Math.min(1, (progress - seg.start) / Math.max(0.01, seg.end - seg.start));
     const tx = seg.from[0] + (seg.to[0] - seg.from[0]) * t;
     const ty = seg.from[1] + (seg.to[1] - seg.from[1]) * t;
+    const boost = longBuild ? 1 + progress * 0.45 : 1;
 
     // Outer ice/lilac refractive halo.
     ctx.beginPath();
     ctx.moveTo(seg.from[0], seg.from[1]);
     ctx.lineTo(tx, ty);
     ctx.strokeStyle = seg.primary
-      ? `rgba(182, 206, 255, ${(0.58 * fade).toFixed(3)})`
-      : `rgba(216, 186, 255, ${(0.34 * fade).toFixed(3)})`;
-    ctx.lineWidth = seg.primary ? 3.4 : 2;
+      ? `rgba(182, 206, 255, ${(Math.min(0.95, 0.58 * boost) * fade).toFixed(3)})`
+      : `rgba(216, 186, 255, ${(Math.min(0.85, 0.34 * boost) * fade).toFixed(3)})`;
+    ctx.lineWidth = (seg.primary ? 3.4 : 2) * (longBuild ? 1 + progress * 0.25 : 1);
     ctx.stroke();
 
     // Crisp bright fracture core.
     ctx.strokeStyle = seg.primary
       ? `rgba(244, 240, 255, ${(0.96 * fade).toFixed(3)})`
-      : `rgba(235, 226, 255, ${(0.68 * fade).toFixed(3)})`;
+      : `rgba(235, 226, 255, ${(Math.min(0.95, 0.68 * boost) * fade).toFixed(3)})`;
     ctx.lineWidth = seg.primary ? 1.35 : 0.85;
     ctx.stroke();
+
+    // Small crisp prism spark right at the advancing fracture tip during slow builds.
+    if (longBuild && t > 0.05 && t < 0.98) {
+      ctx.fillStyle = `rgba(246, 240, 255, ${(0.85 * fade).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(tx, ty, seg.primary ? 2.2 : 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.restore();
@@ -286,11 +298,17 @@ export type ShatterOptions = {
   radiusPx: number;
   /** Click impact point in screen CSS px. */
   impact: Point;
-  /** True for the upper-right shard so the diagonal crack mirrors cleanly through its wedge. */
-  mirror?: boolean;
+  /** Layout shape for balancing the jagged fracture seeds. */
+  shape?: FractureShape;
+  /** Duration of the cracking phase before the glass breaks apart, in ms. */
+  crackMs?: number;
+  /** Delay from click until `onScroll` (or navigation) triggers, in ms. */
+  actionMs?: number;
+  /** Total duration until shards finish dissolving and the overlay cleans up, in ms. */
+  durationMs?: number;
   /** Called right as the crack completes and the DOM shard should hide behind the flying 3D pieces. */
   onBreak: () => void;
-  /** Called once the halves have visibly split apart, to begin scrolling to the target section. */
+  /** Called once the shards have visibly broken apart, to scroll or navigate. */
   onScroll: () => void;
   /** Called after all shards dissolve and the overlay has been cleaned up. */
   onComplete: () => void;
@@ -298,10 +316,21 @@ export type ShatterOptions = {
 
 /**
  * Plays a two-stage glass shatter over the viewport: a prismatic jagged crack races from the click
- * point across the shard, then extruded 3D glass fragments split apart along the cleavage, tumble
- * under moonlight, and dissolve as the page scrolls. Returns a cancel function, or null without WebGL.
+ * point across the pane, then extruded 3D glass fragments split apart along the cleavage, tumble
+ * under moonlight, and dissolve. Returns a cancel function, or null without WebGL.
  */
-export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBreak, onScroll, onComplete }: ShatterOptions) {
+export function shatterGlass({
+  corners,
+  radiusPx,
+  impact,
+  shape = "wedge",
+  crackMs = DEFAULT_CRACK_MS,
+  actionMs = DEFAULT_ACTION_MS,
+  durationMs = DEFAULT_DURATION_MS,
+  onBreak,
+  onScroll,
+  onComplete,
+}: ShatterOptions) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
@@ -339,7 +368,7 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
 
   const seed = Math.abs(Math.round(impact[0] * 73 + impact[1] * 139)) || 42;
-  const { pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed, mirror);
+  const { pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed, shape);
   if (pieces.length === 0) return null;
 
   const { data, ranges } = buildGeometry(pieces);
@@ -456,6 +485,8 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     onComplete();
   };
 
+  const longBuild = crackMs >= 600;
+
   const tick = (now: number) => {
     const elapsed = now - started;
     const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05);
@@ -464,9 +495,13 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
     fx.setTransform(ratio, 0, 0, ratio, 0, 0);
     fx.clearRect(0, 0, width, height);
 
-    if (elapsed < CRACK_MS) {
-      const progress = Math.min(1, elapsed / (CRACK_MS * 0.85));
-      drawCracks(fx, cracks, impact, progress, 1);
+    if (elapsed < crackMs) {
+      const linear = Math.min(1, elapsed / (crackMs * (longBuild ? 0.94 : 0.85)));
+      // For long builds, step the crack wave through brief tension pauses so it spider-webs in bursts.
+      const progress = longBuild
+        ? Math.min(1, linear + 0.045 * Math.sin(linear * Math.PI * 6) * (1 - linear * 0.4))
+        : linear;
+      drawCracks(fx, cracks, impact, Math.max(0, progress), 1, longBuild);
       frame = requestAnimationFrame(tick);
       return;
     }
@@ -476,13 +511,13 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
       onBreak();
     }
 
-    if (!scrolled && elapsed >= SCROLL_MS) {
+    if (!scrolled && elapsed >= actionMs) {
       scrolled = true;
       onScroll();
     }
 
-    const flyTime = elapsed - CRACK_MS;
-    const flyDuration = DURATION_MS - CRACK_MS;
+    const flyTime = elapsed - crackMs;
+    const flyDuration = Math.max(1, durationMs - crackMs);
     const t = Math.min(1, flyTime / flyDuration);
     // Smooth exponential ease-out fade after the shards have visibly separated.
     const alpha = t < 0.55 ? 1 : Math.pow(1 - (t - 0.55) / 0.45, 1.8);
@@ -490,7 +525,7 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
 
     // Quick crack afterglow fading out right after separation.
     if (flyTime < 160) {
-      drawCracks(fx, cracks, impact, 1, 1 - flyTime / 160);
+      drawCracks(fx, cracks, impact, 1, 1 - flyTime / 160, longBuild);
     }
 
     // Step and draw micro-splinters.
@@ -546,7 +581,7 @@ export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBrea
       gl.drawArrays(gl.TRIANGLES, body.offset, body.count);
     }
 
-    if (elapsed >= DURATION_MS) {
+    if (elapsed >= durationMs) {
       cleanup();
     } else {
       frame = requestAnimationFrame(tick);
