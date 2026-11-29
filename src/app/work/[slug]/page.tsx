@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
+import { CaseMorph } from "@/components/case-morph";
 import { WorkArtifactSlot } from "@/components/slots";
 import { pillarLabels } from "@/content/collection";
 import { work, type CaseStudy } from "@/content/work";
@@ -44,7 +45,9 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
       <BackLink href="/#work">Work</BackLink>
 
       <header className="mt-8 space-y-3">
-        <h1 className="text-hero font-bold tracking-[-0.02em] text-balance sm:text-hero-lg">{entry.title}</h1>
+        <CaseMorph slug={entry.slug} part="title">
+          <h1 className="w-fit text-hero font-bold tracking-[-0.02em] text-balance sm:text-hero-lg">{entry.title}</h1>
+        </CaseMorph>
         <p className="max-w-[60ch] text-[1.0625rem] text-muted">{entry.summary}</p>
       </header>
 

@@ -3,6 +3,9 @@ import { cqw, cut, shardStyle, type Mosaic } from "@/lib/mosaic";
 import { centroid } from "@/lib/polygon";
 import { GlassLight } from "./glass";
 
+/** How far a shard starts from its place as the mosaic scrolls in, as a share of its distance from the middle. */
+const spread = 0.28;
+
 const layouts = Object.entries<Mosaic>(toolsMosaic).map(([name, mosaic]) => ({
   /** Custom properties of the mosaic at this width, which `.mosaic` in globals.css reads. */
   frame: { [`--${name}-ratio`]: `100 / ${mosaic.height}`, [`--${name}-radius`]: cqw(mosaic.radius) },
@@ -10,7 +13,14 @@ const layouts = Object.entries<Mosaic>(toolsMosaic).map(([name, mosaic]) => ({
   shards: cut(mosaic).map((shard) => {
     const { box, cut, outline } = shardStyle(shard, mosaic.height, mosaic.radius);
     const [x, y] = centroid(shard.corners);
+    // Where the shard starts as the mosaic scrolls in: pushed out from the middle and turned away
+    // from it. It starts moving once the mosaic has entered as far as the shard's middle sits.
+    const [midX, midY] = [shard.box.x + x, shard.box.y + y];
+    const [dx, dy] = [(midX - 50) * spread, (midY - mosaic.height / 2) * spread];
     return {
+      [`--${name}-from`]: `${cqw(dx)} ${cqw(dy)}`,
+      [`--${name}-turn`]: `${+(((midX - 50) / 50) * 6).toFixed(2)}deg`,
+      [`--${name}-lag`]: `${+((midY / mosaic.height) * 100).toFixed(1)}%`,
       [`--${name}-box`]: box,
       [`--${name}-cut`]: cut,
       [`--${name}-outline`]: outline,
