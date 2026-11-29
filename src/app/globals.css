@@ -573,7 +573,7 @@
 }
 
 /*
- * Work: the jobs as glass shards in a `.mosaic`, one link each. CareerMosaic sets one layout on
+ * Work: the jobs as glass shards in a `.mosaic`, one button each. CareerMosaic sets one layout on
  * `--box`, `--cut`, `--outline`, `--ring`, `--at`, `--room` and `--note` for each of the three
  * widths, under that width's name. With JavaScript, growMosaic writes the unprefixed properties in their place.
  */
@@ -614,6 +614,8 @@
   border-radius: var(--radius);
   clip-path: var(--cut);
   pointer-events: auto;
+  cursor: pointer;
+  text-align: start;
   /* <GlassLight /> sets where the pointer is over the shard, and the shard leans toward it. */
   transform: perspective(40rem) rotateX(calc(var(--glass-y, 0) * -4deg)) rotateY(calc(var(--glass-x, 0) * 4deg));
   transition: background-color 500ms var(--ease);
@@ -621,7 +623,6 @@
   &:focus-visible {
     outline: none;
   }
-  &:hover,
   [data-open] > & {
     --glass-fill: color-mix(in oklch, var(--plum-3) 64%, transparent);
   }
