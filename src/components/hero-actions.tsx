@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   animateHeroSplit,
   cutHeroSplit,
   HERO_DEFAULT_UNIT,
   heroCellStyle,
   heroRadius,
+  heroShardScreenGeometry,
   heroSplit,
+  type HeroSplitController,
 } from "@/lib/hero-split";
 import { cqw } from "@/lib/mosaic";
 import { GlassLight } from "./glass";
+
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+type ShatterPhase = "idle" | "cracking" | "shattered" | "reforming";
 
 // On load the two shards slide in from opposite ends of the seam and meet: this is the seam's
 // direction as a unit vector, in cqw.
@@ -110,10 +115,83 @@ function ContactEnvelopeGlyph() {
  */
 export function HeroActions({ projectCount, email }: { projectCount: number; email: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const splitRef = useRef<HeroSplitController | null>(null);
+  const cancelShatterRef = useRef<(() => void) | null>(null);
+  const reformTimerRef = useRef<number | undefined>(undefined);
+  const [shatterPhase, setShatterPhase] = useState<ShatterPhase>("idle");
+  const [hasShattered, setHasShattered] = useState(false);
 
   useEffect(() => {
-    if (containerRef.current) return animateHeroSplit(containerRef.current);
+    if (!containerRef.current) return;
+    const controller = animateHeroSplit(containerRef.current);
+    splitRef.current = controller;
+    return () => {
+      controller.stop();
+      splitRef.current = null;
+      cancelShatterRef.current?.();
+      window.clearTimeout(reformTimerRef.current);
+    };
   }, []);
+
+  const scrollToWork = () => {
+    const target = document.getElementById("work");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+      window.history.pushState(null, "", "#work");
+    } else {
+      window.location.hash = "#work";
+    }
+  };
+
+  const onWorkClick = async (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (matchMedia(reducedMotion).matches) return;
+    if (shatterPhase === "cracking" || shatterPhase === "shattered") {
+      event.preventDefault();
+      return;
+    }
+
+    const container = containerRef.current;
+    if (!container) return;
+    event.preventDefault();
+    window.clearTimeout(reformTimerRef.current);
+
+    const rect = container.getBoundingClientRect();
+    const cut = splitRef.current?.getCut() ?? heroSplit.rest;
+    const { corners, radiusPx } = heroShardScreenGeometry(rect, cut, 0);
+    // Keyboard activation reports (0, 0); aim impact at the visual center of the shard.
+    const impact =
+      event.clientX === 0 && event.clientY === 0
+        ? ([rect.left + rect.width * 0.34, rect.top + rect.height * 0.6] as const)
+        : ([event.clientX, event.clientY] as const);
+
+    const { shatterGlass } = await import("@/lib/glass-shatter");
+    setHasShattered(true);
+    setShatterPhase("cracking");
+
+    const cancel = shatterGlass({
+      corners,
+      radiusPx,
+      impact,
+      onBreak: () => {
+        setShatterPhase("shattered");
+        splitRef.current?.release();
+      },
+      onScroll: scrollToWork,
+      onComplete: () => {
+        cancelShatterRef.current = null;
+        setShatterPhase("reforming");
+        reformTimerRef.current = window.setTimeout(() => setShatterPhase("idle"), 520);
+      },
+    });
+
+    if (!cancel) {
+      setShatterPhase("idle");
+      scrollToWork();
+      return;
+    }
+    cancelShatterRef.current = cancel;
+  };
 
   const workNote = `${projectCount} case ${projectCount === 1 ? "study" : "studies"}`;
 
@@ -124,7 +202,12 @@ export function HeroActions({ projectCount, email }: { projectCount: number; ema
       style={{ aspectRatio: `100 / ${heroSplit.height}`, "--radius": heroRadius }}
     >
       <div className="hero-cell" style={initialCells[0]}>
-        <a href="#work" className="seam-in glass glass-shard hero-shard">
+        <a
+          href="#work"
+          onClick={onWorkClick}
+          data-shatter={shatterPhase === "idle" ? undefined : shatterPhase}
+          className={`${hasShattered ? "" : "seam-in "}glass glass-shard hero-shard`}
+        >
           <GlassLight />
           <span
             className="hero-content absolute bottom-0 left-0 flex flex-col items-start gap-1 p-4 sm:p-6"

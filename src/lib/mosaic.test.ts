@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { career, careerMosaic } from "../content/career.ts";
 import { tools, toolsMosaic } from "../content/tools.ts";
-import { cutHeroSplit, heroSplit, type SplitCut } from "./hero-split.ts";
+import { fracturePolygon, polygonArea } from "./glass-fracture.ts";
+import { cutHeroSplit, heroShardScreenGeometry, heroSplit, type SplitCut } from "./hero-split.ts";
 import { cut, grow } from "./mosaic.ts";
-import { isConvex, roundable } from "./polygon.ts";
+import { isConvex, round, roundable } from "./polygon.ts";
 
 // The cut, the rounding and the light all assume convex shards whose edges are long enough to round
 // both corners, and the section pairs shards with items by index.
@@ -53,5 +54,25 @@ test("the hero split keeps two convex, roundable shards across every spring stat
         assert.deepEqual(roundable(shard.corners, heroSplit.radius), shard.corners, `${split}: an edge is too short to round`);
       }
     }
+  }
+});
+
+// Fracturing the "See the work" shard must partition its full rounded area with no gaps or overlap
+// and split into opposing halves along a jagged primary diagonal crack.
+test("fracturePolygon tiles the work shard across both sides of the diagonal crack", () => {
+  const rect = { left: 100, top: 200, width: 576 };
+  for (const split of [heroSplit.rest, heroSplit.open[0]] as const) {
+    const { corners, radiusPx } = heroShardScreenGeometry(rect, split, 0);
+    const impact = [rect.left + 180, rect.top + 110] as const;
+    const { pieces, cracks } = fracturePolygon(corners, radiusPx, impact, 777);
+
+    assert.ok(pieces.length >= 10, `expected at least 10 shards, got ${pieces.length}`);
+    assert.ok(pieces.some((p) => p.side === 1), "missing upper-right shards");
+    assert.ok(pieces.some((p) => p.side === -1), "missing lower-left shards");
+    assert.ok(cracks.some((c) => c.primary), "missing primary diagonal fracture segments");
+
+    const wholeArea = polygonArea(round(corners, radiusPx));
+    const sumArea = pieces.reduce((acc, p) => acc + p.area, 0);
+    assert.ok(Math.abs(sumArea - wholeArea) / wholeArea < 0.005, `area drift: ${sumArea} vs ${wholeArea}`);
   }
 });

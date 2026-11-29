@@ -424,6 +424,25 @@
   [data-active] > & {
     --glass-fill: color-mix(in oklch, var(--plum-3) 76%, transparent);
   }
+  &[data-shatter="cracking"] {
+    scale: 0.992;
+    transition: scale 90ms var(--ease);
+  }
+  &[data-shatter="shattered"] {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+  &[data-shatter="reforming"] {
+    animation: hero-shard-reform 500ms var(--ease) both;
+  }
+}
+
+@keyframes hero-shard-reform {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
 }
 
 .hero-split[data-focus] .hero-cell:not([data-active]) > .hero-shard {

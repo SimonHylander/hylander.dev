@@ -1,5 +1,5 @@
 import { clipPath, cqw, cut, shardStyle, type Mosaic, type Shard } from "./mosaic.ts";
-import { inset, round } from "./polygon.ts";
+import { inset, round, type Point } from "./polygon.ts";
 
 /** One diagonal cut from the top edge (`top`) to the bottom edge (`bottom`), in mosaic units. */
 export type SplitCut = readonly [top: number, bottom: number];
@@ -60,13 +60,39 @@ export function heroCellStyle(shard: Shard, unit: number) {
   };
 }
 
+/** Converts shard `index` of `split` into screen-space CSS pixel corners and corner radius. */
+export function heroShardScreenGeometry(
+  rect: Pick<DOMRect, "left" | "top" | "width">,
+  split: SplitCut,
+  index: 0 | 1,
+): { corners: Point[]; radiusPx: number } {
+  const unit = rect.width / 100;
+  const shard = cutHeroSplit(split)[index]!;
+  return {
+    corners: shard.corners.map(([x, y]): Point => [
+      rect.left + (shard.box.x + x) * unit,
+      rect.top + (shard.box.y + y) * unit,
+    ]),
+    radiusPx: heroSplit.radius * unit,
+  };
+}
+
+export type HeroSplitController = {
+  /** Stops listeners, ResizeObserver and any running animation frame. */
+  stop: () => void;
+  /** Returns the seam's current interpolated `[top, bottom]` cut in mosaic units. */
+  getCut: () => SplitCut;
+  /** Clears active hover/focus state so the seam springs back to rest. */
+  release: () => void;
+};
+
 /**
  * Swings the diagonal seam toward whichever hero shard is hovered or focused, on a critically
  * damped spring, while updating each cell's clip-path, focus ring and `--glass-outline` live.
  * Marks the active cell with `data-active` and the container with `data-focus` so the pair reacts
- * together. Returns a cleanup function.
+ * together.
  */
-export function animateHeroSplit(container: HTMLElement) {
+export function animateHeroSplit(container: HTMLElement): HeroSplitController {
   const cells = [...container.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
   const current: [number, number] = [...heroSplit.rest];
   const speed: [number, number] = [0, 0];
@@ -166,10 +192,18 @@ export function animateHeroSplit(container: HTMLElement) {
   const resize = new ResizeObserver(paint);
   resize.observe(container);
 
-  return () => {
-    controller.abort();
-    resize.disconnect();
-    cancelAnimationFrame(frame);
+  return {
+    getCut: (): SplitCut => [current[0], current[1]],
+    release: () => {
+      hovered = -1;
+      focused = -1;
+      sync();
+    },
+    stop: () => {
+      controller.abort();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+    },
   };
 }
 
