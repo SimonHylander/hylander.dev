@@ -96,7 +96,6 @@ export default function HomePage() {
             </span>
           </h1>
           <p className="reveal mt-7 text-lg text-muted [--reveal-step:2]">
-            <span className="font-medium text-ink">{profile.name}</span>.{" "}
             {profile.role} in {profile.location}.
           </p>
           <p className="reveal mt-3 flex items-start gap-3 text-lg text-muted [--reveal-step:3]">
