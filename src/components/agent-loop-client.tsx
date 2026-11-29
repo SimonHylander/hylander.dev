@@ -270,13 +270,12 @@ function Pane({ avatars, view, statuses }: { avatars: Avatars; view: View; statu
 
 /**
  * Simon's Grok product team taking a change from spec to merge, each bot working in its own T3 Code thread,
- * one captioned step at a time with the bot at work highlighted. Loops while on screen, the tab is in front,
- * motion is allowed and the visitor has not paused it. Renders the finished state on the server, without
+ * one captioned step at a time with the bot at work highlighted. Loops while on screen, the tab is in front
+ * and motion is allowed. Renders the finished state on the server, without
  * JavaScript and under reduced motion.
  */
 export function AgentLoopClient({ avatars, t3Mark }: { avatars: Avatars; t3Mark?: Mark }) {
   const [step, setStep] = useState(lastStep);
-  const [paused, setPaused] = useState(false);
   const [mountAvatar, setMountAvatar] = useState<MountAvatar>();
   const stepRef = useRef(step);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -315,9 +314,9 @@ export function AgentLoopClient({ avatars, t3Mark }: { avatars: Avatars; t3Mark?
       setStep(index);
     };
 
-    // Plays only while visible, in front, with motion allowed and not paused. Reduced motion shows the end.
+    // Plays only while visible, in front, with motion allowed. Reduced motion shows the end.
     const sync = () => {
-      const run = onScreen && !document.hidden && !motion.matches && !paused;
+      const run = onScreen && !document.hidden && !motion.matches;
       if (run && timer === undefined) {
         const next = (stepRef.current + 1) % steps.length;
         timer = window.setTimeout(() => {
@@ -347,7 +346,7 @@ export function AgentLoopClient({ avatars, t3Mark }: { avatars: Avatars; t3Mark?
       motion.removeEventListener("change", sync);
       window.clearTimeout(timer);
     };
-  }, [paused]);
+  }, []);
 
   return (
     <figure className="self-start">
@@ -410,17 +409,6 @@ export function AgentLoopClient({ avatars, t3Mark }: { avatars: Avatars; t3Mark?
             </div>
           </div>
         </div>
-      </div>
-      <div className="mt-2 flex justify-end">
-        <button
-          type="button"
-          data-requires-js
-          aria-pressed={paused}
-          onClick={() => setPaused(!paused)}
-          className="rounded-md px-2.5 py-1.5 text-sm text-muted transition-colors duration-200 ease-out hover:bg-plum-2 hover:text-ink active:bg-plum-3 motion-reduce:hidden"
-        >
-          {paused ? "Play the loop" : "Pause the loop"}
-        </button>
       </div>
       <figcaption className="sr-only">
         {request} Simon sends the request to his product team of Grok bots, and each bot does its part in its own T3
