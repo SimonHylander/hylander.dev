@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { profile } from "@/content/profile";
 import { getCommands } from "@/lib/commands";
 import { CommandPalette } from "./command-palette";
+import { SiteLogo } from "./site-logo";
 
 const linkClass =
   "rounded-md px-2.5 py-1.5 text-sm font-medium text-muted transition-colors duration-200 ease-out hover:bg-ink/10 hover:text-ink";
@@ -19,7 +19,7 @@ export function SiteHeader() {
         aria-label={`${profile.name}, home`}
         className="transition-[filter] duration-200 ease-out hover:brightness-110"
       >
-        <Image src="/logo.svg" alt="" width={32} height={32} priority />
+        <SiteLogo />
       </Link>
       <nav aria-label="Main" className="flex items-center gap-1">
         <Link href="/#work" className={`${linkClass} max-sm:hidden`}>

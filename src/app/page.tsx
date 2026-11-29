@@ -90,13 +90,9 @@ export default function HomePage() {
             id="intro"
             className="text-display font-semibold tracking-[-0.03em] text-balance"
           >
-            <span className="word-mask">
-              <span className="word">{profile.headline.lead}</span>
-            </span>{" "}
-            <span className="word-mask">
-              <span className="word warm text-lilac [--reveal-step:1]">
-                {profile.headline.accent}
-              </span>
+            <span className="word">{profile.headline.lead}</span>{" "}
+            <span className="word warm text-lilac [--reveal-step:1]">
+              {profile.headline.accent}
             </span>
           </h1>
           <p className="reveal mt-7 text-lg text-muted [--reveal-step:2]">

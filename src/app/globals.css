@@ -310,8 +310,14 @@
 
 .word {
   display: inline-block;
-  animation: word-rise 900ms var(--ease) backwards;
+  animation: hero-word-rise 700ms var(--ease) backwards;
   animation-delay: calc(var(--reveal-step, 0) * 90ms);
+}
+
+@keyframes hero-word-rise {
+  from {
+    translate: 0 0.25em;
+  }
 }
 
 @keyframes word-rise {
@@ -322,7 +328,7 @@
 
 .warm {
   animation:
-    word-rise 900ms var(--ease) backwards calc(var(--reveal-step, 0) * 90ms),
+    hero-word-rise 700ms var(--ease) backwards calc(var(--reveal-step, 0) * 90ms),
     warm 1100ms var(--ease) 650ms backwards;
 }
 
@@ -376,8 +382,18 @@
 }
 
 .heat-cell {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  border-radius: 2px;
+  padding: 0;
   animation: paint 520ms var(--ease) backwards;
   animation-delay: calc(900ms + var(--week, 0) * 20ms + var(--weekday, 0) * 12ms);
+}
+
+.heat-cell:hover {
+  outline: 1px solid var(--ink);
+  outline-offset: 0;
 }
 
 .heat-cell[data-level="0"] {

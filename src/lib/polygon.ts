@@ -62,8 +62,8 @@ export function roundable(polygon: readonly Point[], radius: number): Point[] {
   }
 }
 
-/** Most of a turn one straight piece of a rounded corner covers: 20 degrees. */
-const ARC_STEP = Math.PI / 9;
+/** Most of a turn one straight piece of a rounded corner covers: 30 degrees. */
+const ARC_STEP = Math.PI / 6;
 
 /** `polygon` with every corner rounded to `radius`, as a polygon with short edges round each corner. */
 export function round(polygon: readonly Point[], radius: number): Point[] {
