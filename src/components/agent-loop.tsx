@@ -1,7 +1,10 @@
 import { renderAvatarSvg } from "open-bot-avatar";
 import { bots, steps } from "@/content/ai-workflow";
+import { tools } from "@/content/tools";
 import { definition, eyeColor, looks } from "./agent-avatar";
 import { AgentLoopClient } from "./agent-loop-client";
+
+const t3Mark = tools.find(({ name }) => name === "T3 Code");
 
 const avatars = new Map(
   bots.map((bot) => {
@@ -19,5 +22,5 @@ const avatars = new Map(
 );
 
 export function AgentLoop() {
-  return <AgentLoopClient avatars={avatars} />;
+  return <AgentLoopClient avatars={avatars} t3Mark={t3Mark} />;
 }
