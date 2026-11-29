@@ -2,7 +2,28 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the section takes the Tools grid because the locked system sets one section shape */
 /* Hallmark · waive 84 · the real T3 Code thread list names private client repos · the loop shows the Grok to T3 Code handoff, which no one screenshot holds */
 @import "tailwindcss";
+@import "@fontsource-variable/familjen-grotesk";
+@import "@fontsource-variable/geist-mono";
 @import "./code.css";
+
+/* Metric-matched fallbacks from next/font, so text keeps its size and line breaks while the web fonts load. */
+@font-face {
+  font-family: "Familjen Grotesk Fallback";
+  src: local(Arial);
+  ascent-override: 108.37%;
+  descent-override: 23.79%;
+  line-gap-override: 0%;
+  size-adjust: 94.59%;
+}
+
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local(Arial);
+  ascent-override: 74.67%;
+  descent-override: 21.92%;
+  line-gap-override: 0%;
+  size-adjust: 134.59%;
+}
 
 /* Design tokens. DESIGN.md documents each one. Print overrides them at the bottom of this file. */
 :root {
@@ -35,8 +56,8 @@
   --color-lilac: var(--lilac);
   --color-line: var(--line);
 
-  --font-sans: var(--font-familjen), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: "Familjen Grotesk Variable", "Familjen Grotesk Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono Fallback", ui-monospace, monospace;
 
   --text-meta: 0.8125rem;
   --text-meta--line-height: 1.4;
@@ -1091,10 +1112,16 @@
 }
 
 /*
- * The title and artifact of a case study morph from the dialog onto its page (CaseMorph). The
- * moving box shows only the page's snapshot, opaque from the start and filling the box from the
- * top left, so one copy of the content travels.
+ * The title and artifact of a case study morph from the dialog onto its page (caseMorph). They are
+ * named only during the dialog link's case-study transition. The moving box shows only the page's
+ * snapshot, opaque from the start and filling the box from the top left, so one copy of the content
+ * travels.
  */
+html:active-view-transition-type(case-study) [data-case-morph] {
+  view-transition-name: var(--case-morph);
+  view-transition-class: morph;
+}
+
 ::view-transition-group(.morph) {
   animation-duration: 420ms;
   animation-timing-function: var(--ease);
@@ -1112,9 +1139,13 @@
   opacity: 0;
 }
 
-/* React leaves the new page live under the transition, so only the old page needs to fade. */
+/* The new page shows at once under the old one, which fades out. */
 html:active-view-transition-type(case-study)::view-transition-old(root) {
   animation: 160ms var(--ease) both vt-fade-out;
+}
+
+html:active-view-transition-type(case-study)::view-transition-new(root) {
+  animation: none;
 }
 
 @keyframes vt-fade-out {

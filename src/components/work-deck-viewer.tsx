@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   useEffect,
   useEffectEvent,
@@ -355,7 +355,7 @@ export function WorkDeckViewer({
                 ref={(element) => {
                   cardRefs.current[index] = element;
                 }}
-                href={`/work/${item.slug}`}
+                to="/work/$slug" params={{ slug: item.slug }}
                 draggable={false}
                 // Three or more steps from the front, a card is turned edge-on behind its neighbour
                 // and the sliver left of it is under the WCAG 2.2 target size, so neither the pointer
@@ -422,7 +422,7 @@ export function WorkDeckViewer({
         onKeyDown={onDialogKeyDown}
         onClickCapture={(event) => {
           // A plain click on a link navigates in a page transition. Without its name the dialog
-          // fades with the old page, and only the case study's title and artifact move (CaseMorph).
+          // fades with the old page, and only the case study's title and artifact move (caseMorph).
           const plain =
             event.button === 0 &&
             !event.metaKey &&
