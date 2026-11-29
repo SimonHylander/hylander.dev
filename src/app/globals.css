@@ -445,6 +445,65 @@
   }
 }
 
+/* "Shipping" contribution pane: lifts subtly on hover, builds tension while cracking, then shatters. */
+.heatmap-pane {
+  transition: background-color 350ms var(--ease);
+
+  &[data-shatter="cracking"] {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 68%, transparent);
+    animation: heatmap-tension 1650ms linear forwards;
+  }
+  &[data-shatter="shattered"] {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+}
+
+@media (hover: hover) {
+  .heatmap-pane:hover {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 58%, transparent);
+  }
+}
+
+@keyframes heatmap-tension {
+  0% {
+    scale: 1;
+    translate: 0 0;
+  }
+  8% {
+    scale: 0.993;
+    translate: 0 0;
+  }
+  40% {
+    scale: 0.995;
+    translate: 0 0;
+  }
+  58% {
+    translate: 0.5px -0.5px;
+  }
+  66% {
+    translate: -0.6px 0.5px;
+  }
+  74% {
+    translate: 0.8px 0.4px;
+  }
+  82% {
+    translate: -0.9px -0.6px;
+  }
+  90% {
+    scale: 0.997;
+    translate: 1.1px -0.8px;
+  }
+  96% {
+    translate: -1.1px 0.8px;
+  }
+  100% {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
 .hero-split[data-focus] .hero-cell:not([data-active]) > .hero-shard {
   --glass-fill: color-mix(in oklch, var(--plum-3) 34%, transparent);
 }
