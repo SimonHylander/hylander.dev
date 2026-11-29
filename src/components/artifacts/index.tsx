@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { CaseMorph } from "@/components/case-morph";
 import { PartnerGraph } from "@/components/partner-graph";
 import type { CaseStudySlug } from "@/content/work";
 import { CanarySplit } from "./canary-split";
@@ -48,12 +49,14 @@ export function WorkArtifact({ slug, placement }: { slug: CaseStudySlug; placeme
   const Heading = placement === "home" ? "h3" : "h2";
 
   return (
-    <div className={`rounded-lg p-5 sm:p-6 ${placement === "page" ? "mt-8 bg-plum-2" : "glass-well"}`}>
-      <div className="mb-5 flex items-baseline justify-between gap-3">
-        <Heading className="text-sm font-medium text-ink">{title}</Heading>
-        <span className="font-mono text-meta text-muted">{hint}</span>
+    <CaseMorph slug={slug} part="artifact">
+      <div className={`rounded-lg p-5 sm:p-6 ${placement === "page" ? "mt-8 bg-plum-2" : "glass-well"}`}>
+        <div className="mb-5 flex items-baseline justify-between gap-3">
+          <Heading className="text-sm font-medium text-ink">{title}</Heading>
+          <span className="font-mono text-meta text-muted">{hint}</span>
+        </div>
+        <Body />
       </div>
-      <Body />
-    </div>
+    </CaseMorph>
   );
 }

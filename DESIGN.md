@@ -343,6 +343,9 @@ A `dl` between two hairlines: Role, Years (mono), Pillar, Result. The Result val
 - Hero: one CSS-only entrance of about 2.5s. The headline's words rise out of their line through a clip mask (900ms, 90ms apart), and "cooking." warms from ink to lilac. The name and "Now" lines rise 6px in a 90ms stagger, and the "Now" dot sends out one lilac ring. The two action shards slide 12cqw along their seam from opposite ends and meet (1000ms), then their arrows drop in. The Shipping pane rises, and a wave paints its days in, January first (from 900ms, 20ms per week, 12ms per weekday): each day flashes lilac and settles on its level.
 - Partner graph pulses: 1.1s on `cubic-bezier(.45, 0, .2, 1)`, one every 700ms. Canary split 450ms, review bars 700ms, pipeline chips 280ms apart.
 - Palette 200ms, toast 240ms, hover shifts 300ms.
+- Below the hero, entrances follow scroll (`animation-timeline: view()`) and end as their block comes fully on screen, so the bottom of the page always shows them settled. The tools shards start pushed out from the middle of their mosaic and turned away from it, and fit together, lower shards later. The jobs arrive oldest first, sliding in from the left, and the current job's lilac dot lands last. The footer's words rise out of their line like the headline's. Browsers without scroll-driven animations show everything still.
+- Helix entrance: the first time the track scrolls into view, the helix turns in from 2.2 cards back once a third of the track is on screen (900ms, on the site ease). It is skipped when the track is on screen at load or the visitor turns it first.
+- Case study morph: "Read the case study" in the dialog morphs the title and artifact onto the page (`CaseMorph`, 420ms), and the rest of the old page fades in 160ms.
 - Sky: the only ambient loop. It fades in over 1.2s once the shader is ready.
 - `prefers-reduced-motion: reduce` collapses every animation and transition.
 

@@ -519,6 +519,9 @@
   --cut: var(--narrow-cut);
   --at: var(--narrow-at);
   --glass-outline: var(--narrow-outline);
+  --from: var(--narrow-from);
+  --turn: var(--narrow-turn);
+  --lag: var(--narrow-lag);
   position: absolute;
   inset: var(--box);
   border-radius: var(--radius);
@@ -555,6 +558,9 @@
     --cut: var(--medium-cut);
     --at: var(--medium-at);
     --glass-outline: var(--medium-outline);
+    --from: var(--medium-from);
+    --turn: var(--medium-turn);
+    --lag: var(--medium-lag);
   }
 }
 
@@ -569,6 +575,9 @@
     --cut: var(--wide-cut);
     --at: var(--wide-at);
     --glass-outline: var(--wide-outline);
+    --from: var(--wide-from);
+    --turn: var(--wide-turn);
+    --lag: var(--wide-lag);
   }
 }
 
@@ -674,6 +683,74 @@
   }
 }
 
+/*
+ * Entrances below the hero, tied to scroll. Each one finishes as its block comes fully on screen,
+ * so the end of the page always shows it settled. The tools fit together into their mosaic, the
+ * jobs arrive oldest first with the current job's dot last, and the footer's words rise out of
+ * their line like the headline's. Browsers without scroll-driven animations show everything still.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mosaic {
+      view-timeline: --mosaic block;
+    }
+
+    .mosaic-shard {
+      animation: shard-in var(--ease) both;
+      animation-timeline: --mosaic;
+      animation-range: entry var(--lag, 0%) entry 100%;
+    }
+
+    .career-cell {
+      animation: job-in var(--ease) both;
+      animation-timeline: --mosaic;
+      animation-range: entry calc(var(--n, 0) * 50%) entry calc(50% + var(--n, 0) * 50%);
+    }
+
+    .now-dot {
+      animation: dot-in var(--ease) both;
+      animation-timeline: --mosaic;
+      animation-range: entry 85% entry 100%;
+    }
+
+    .closing {
+      view-timeline: --closing block;
+    }
+
+    .closing-word {
+      animation: word-rise var(--ease) both;
+      animation-timeline: --closing;
+      animation-range: entry calc(20% + var(--reveal-step, 0) * 15%) entry 100%;
+    }
+  }
+}
+
+.closing-word {
+  display: inline-block;
+}
+
+@keyframes shard-in {
+  from {
+    opacity: 0;
+    translate: var(--from);
+    rotate: var(--turn);
+  }
+}
+
+@keyframes job-in {
+  from {
+    opacity: 0;
+    translate: -4cqw 0;
+  }
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    scale: 3;
+  }
+}
+
 /* A card morphs into the case study dialog and back. */
 ::view-transition-group(work-card) {
   animation-duration: 420ms;
@@ -685,6 +762,39 @@
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+
+/*
+ * The title and artifact of a case study morph from the dialog onto its page (CaseMorph). The
+ * moving box shows only the page's snapshot, opaque from the start and filling the box from the
+ * top left, so one copy of the content travels.
+ */
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  animation: none;
+}
+
+::view-transition-old(.morph) {
+  animation: none;
+  opacity: 0;
+}
+
+/* React leaves the new page live under the transition, so only the old page needs to fade. */
+html:active-view-transition-type(case-study)::view-transition-old(root) {
+  animation: 160ms var(--ease) both vt-fade-out;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 
 /* Block caret at the end of a streaming answer. */
@@ -721,6 +831,12 @@
 
   .mosaic-shard:hover {
     scale: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

@@ -34,6 +34,16 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 const wheelPerCard = 400;
 const dragPerCard = 260;
 
+/** Share of the remaining distance the helix covers each frame while it follows input. */
+const followRate = 0.14;
+
+/** The entrance is a timed turn on the site ease: `1 - (1 - t) ** 5` matches `--ease`, cubic-bezier(.22, 1, .36, 1). */
+const entranceMs = 900;
+const easeOut = (t: number) => 1 - (1 - t) ** 5;
+
+/** The entrance starts the helix this many cards back, and turns it to the first card once a third of the track is on screen. */
+const entranceFrom = -2.2;
+
 /** Runs `update` in a view transition when the browser supports them and motion is allowed. */
 function transition(update: () => void) {
   if (!document.startViewTransition || matchMedia(reducedMotion).matches) {
@@ -60,6 +70,9 @@ const glassButton = "glass glass-control grid size-9 place-items-center rounded-
  * summarises the front card, and only its Open button opens the dialog. Below `md` the cards are
  * a scroll-snapped row with no panel, so a click opens the dialog directly.
  *
+ * The first time the track scrolls into view, the helix turns in from two cards back. It skips
+ * the entrance when the track is already on screen as the page loads.
+ *
  * The dialog morphs out of the card. Arrow keys and the list at the bottom move between case
  * studies, and closing morphs back into the card for the case study that was open last.
  */
@@ -70,22 +83,34 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   const [open, setOpen] = useState<number | null>(null);
   const current = open === null ? undefined : items[open];
   const [front, setFront] = useState(0);
-  const helix = useRef({ progress: 0, target: 0, frame: 0, snap: 0 });
+  const helix = useRef<{ progress: number; target: number; frame: number; snap: number; entrance?: number }>({
+    progress: 0,
+    target: 0,
+    frame: 0,
+    snap: 0,
+  });
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
   const last = items.length - 1;
 
   const render = (progress: number) => {
     trackRef.current?.style.setProperty("--progress", String(progress));
-    setFront(Math.round(progress));
+    setFront(Math.min(Math.max(Math.round(progress), 0), last));
   };
 
-  // Eases progress toward the target, then stops. Instant under reduced motion.
-  const tick = () => {
+  // Eases progress toward the target, then stops. Instant under reduced motion. During the
+  // entrance, progress follows the clock instead.
+  const tick = (now: number) => {
     const state = helix.current;
-    const gap = state.target - state.progress;
-    state.progress =
-      matchMedia(reducedMotion).matches || Math.abs(gap) < 0.001 ? state.target : state.progress + gap * 0.14;
+    if (state.entrance !== undefined) {
+      const t = Math.min(Math.max((now - state.entrance) / entranceMs, 0), 1);
+      state.progress = entranceFrom + (state.target - entranceFrom) * easeOut(t);
+      if (t === 1) state.entrance = undefined;
+    } else {
+      const gap = state.target - state.progress;
+      state.progress =
+        matchMedia(reducedMotion).matches || Math.abs(gap) < 0.001 ? state.target : state.progress + gap * followRate;
+    }
     render(state.progress);
     state.frame = state.progress === state.target ? 0 : requestAnimationFrame(tick);
   };
@@ -93,8 +118,44 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   const turnTo = (target: number) => {
     const state = helix.current;
     state.target = Math.min(Math.max(target, 0), last);
+    state.entrance = undefined;
     if (!state.frame) state.frame = requestAnimationFrame(tick);
   };
+
+  const holdBack = useEffectEvent(() => {
+    Object.assign(helix.current, { progress: entranceFrom, target: entranceFrom });
+    render(entranceFrom);
+  });
+
+  const enter = useEffectEvent(() => {
+    // A wheel, drag or key that already turned the helix wins.
+    if (helix.current.target !== entranceFrom) return;
+    turnTo(0);
+    helix.current.entrance = performance.now();
+  });
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !matchMedia(helixQuery).matches || matchMedia(reducedMotion).matches) return;
+    let waiting = false;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (!waiting) {
+          // The first report says where the track is as the page loads.
+          if (entry.isIntersecting) return observer.disconnect();
+          waiting = true;
+          holdBack();
+        } else if (entry.intersectionRatio >= 1 / 3) {
+          observer.disconnect();
+          enter();
+        }
+      },
+      { threshold: [0, 1 / 3] },
+    );
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
 
   const onWheel = useEffectEvent((event: WheelEvent) => {
     if (!matchMedia(helixQuery).matches) return;
@@ -120,6 +181,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   const show = (index: number) => {
     const card = cardRefs.current[index];
     if (card) card.style.viewTransitionName = morph;
+    dialogRef.current?.style.removeProperty("view-transition-name");
     transition(() => {
       if (card) card.style.viewTransitionName = "";
       flushSync(() => setOpen(index));
@@ -280,6 +342,13 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
           if (event.target === event.currentTarget) close();
         }}
         onKeyDown={onDialogKeyDown}
+        onClickCapture={(event) => {
+          // A plain click on a link navigates in a page transition. Without its name the dialog
+          // fades with the old page, and only the case study's title and artifact move (CaseMorph).
+          const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+          if (plain && event.target instanceof Element && event.target.closest("a[href]"))
+            event.currentTarget.style.viewTransitionName = "none";
+        }}
         className="glass fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-lg p-0 text-ink backdrop:bg-plum/75 [view-transition-name:work-card]"
       >
         {/* The light stays on the pane while the content scrolls inside it. */}

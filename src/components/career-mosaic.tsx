@@ -48,13 +48,13 @@ export function CareerMosaic() {
           <li
             key={`${job.company}-${job.start}`}
             className="career-cell"
-            style={Object.assign({}, ...layouts.map(({ cells }) => cells[index]))}
+            style={Object.assign({ "--n": index / (jobs.length - 1) }, ...layouts.map(({ cells }) => cells[index]))}
           >
             <a href={`/cv#${jobId(job)}`} className="glass glass-shard career-shard">
               <GlassLight />
               <span className="career-label">
                 <span className="flex items-center gap-2 font-mono text-meta text-muted tabular-nums">
-                  {!job.end && <span aria-hidden className="size-1.5 rounded-full bg-lilac" />}
+                  {!job.end && <span aria-hidden className="now-dot size-1.5 rounded-full bg-lilac" />}
                   {formatYears(job)}
                 </span>
                 <span className="mt-2 block font-medium">{job.company}</span>
