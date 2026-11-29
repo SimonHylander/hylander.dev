@@ -7,7 +7,8 @@ import { formatYears } from "@/lib/format";
 import { WorkDeckViewer } from "./work-deck-viewer";
 
 const count = work.entries.length;
-const position = (index: number) => `${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+const position = (index: number) =>
+  `${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
 
 /**
  * Every case study as a card on a horizontal track. Each card links to its case study. With
@@ -15,11 +16,18 @@ const position = (index: number) => `${String(index + 1).padStart(2, "0")} / ${S
  */
 export function WorkDeck() {
   return (
-    <section aria-labelledby="deck-heading" className="border-t border-line py-16 md:py-24">
+    <section
+      aria-labelledby="deck-heading"
+      className="border-t border-line py-16 md:py-24"
+    >
       <WorkDeckViewer
         heading={
-          <h2 id="deck-heading" className="text-claim font-semibold tracking-[-0.025em] text-balance">
-            Projects. <span className="text-muted">Open one to see it working.</span>
+          <h2
+            id="deck-heading"
+            className="text-claim font-semibold tracking-[-0.025em] text-balance"
+          >
+            Projects.{" "}
+            <span className="text-muted">Open one to see it working.</span>
           </h2>
         }
         items={work.entries.map((entry, index) => ({
@@ -53,7 +61,11 @@ function Card({ entry, index }: { entry: CaseStudy; index: number }) {
         <span className="mt-auto flex items-baseline justify-between gap-4 pt-5 text-sm text-muted">
           <span>
             {entry.company}
-            {entry.period && <span className="font-mono text-meta tabular-nums">, {formatYears(entry.period)}</span>}
+            {entry.period && (
+              <span className="font-mono text-meta tabular-nums">
+                , {formatYears(entry.period)}
+              </span>
+            )}
           </span>
           <span
             aria-hidden
@@ -67,7 +79,7 @@ function Card({ entry, index }: { entry: CaseStudy; index: number }) {
   );
 }
 
-/** Side panel text for the front card on the helix. The viewer adds the Open button below it. */
+/** Side panel text for the front card on the helix. The viewer makes the whole panel open the dialog. */
 function Summary({ entry, index }: { entry: CaseStudy; index: number }) {
   return (
     <>
@@ -78,9 +90,15 @@ function Summary({ entry, index }: { entry: CaseStudy; index: number }) {
       <p className="mt-4 font-mono text-meta text-muted">
         {pillarLabels[entry.pillar]} · {entry.company}
       </p>
-      <h3 className="mt-2 text-[1.75rem]/tight font-semibold tracking-[-0.02em] text-pretty">{entry.title}</h3>
+      <h3 className="mt-2 text-[1.75rem]/tight font-semibold tracking-[-0.02em] text-pretty transition-colors duration-200 ease-out group-hover:text-lilac">
+        {entry.title}
+      </h3>
       <p className="mt-2 text-muted">{entry.tagline}</p>
-      {entry.metric && <p className="mt-5 border-t border-ink/10 pt-4 text-sm font-medium text-ink">{entry.metric}</p>}
+      {entry.metric && (
+        <p className="mt-5 border-t border-ink/10 pt-4 text-sm font-medium text-ink">
+          {entry.metric}
+        </p>
+      )}
     </>
   );
 }
@@ -108,7 +126,10 @@ function Detail({ entry, index }: { entry: CaseStudy; index: number }) {
           {position(index)} · {pillarLabels[entry.pillar]}
         </p>
         <CaseMorph slug={entry.slug} part="title">
-          <h2 id={`deck-${entry.slug}`} className="mt-3 w-fit text-claim font-semibold tracking-[-0.025em] text-balance">
+          <h2
+            id={`deck-${entry.slug}`}
+            className="mt-3 w-fit text-claim font-semibold tracking-[-0.025em] text-balance"
+          >
             {entry.title}
           </h2>
         </CaseMorph>
