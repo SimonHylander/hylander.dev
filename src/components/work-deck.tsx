@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { WorkArtifact, WorkArtifactPreview } from "@/components/artifacts";
-import { CaseMorph } from "@/components/case-morph";
+import { caseMorph } from "@/components/case-morph";
 import { pillarLabels } from "@/content/collection";
 import { work, type CaseStudy } from "@/content/work";
 import { formatYears } from "@/lib/format";
@@ -125,14 +125,13 @@ function Detail({ entry, index }: { entry: CaseStudy; index: number }) {
         <p className="font-mono text-meta text-muted tabular-nums">
           {position(index)} · {pillarLabels[entry.pillar]}
         </p>
-        <CaseMorph slug={entry.slug} part="title">
-          <h2
-            id={`deck-${entry.slug}`}
-            className="mt-3 w-fit text-claim font-semibold tracking-[-0.025em] text-balance"
-          >
-            {entry.title}
-          </h2>
-        </CaseMorph>
+        <h2
+          id={`deck-${entry.slug}`}
+          {...caseMorph(entry.slug, "title")}
+          className="mt-3 w-fit text-claim font-semibold tracking-[-0.025em] text-balance"
+        >
+          {entry.title}
+        </h2>
         <p className="mt-4 text-[1.0625rem] text-muted">{entry.summary}</p>
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-ink/10 py-4">
           {meta.map(({ label, value, className }) => (
@@ -155,8 +154,9 @@ function Detail({ entry, index }: { entry: CaseStudy; index: number }) {
           </ul>
         )}
         <Link
-          href={`/work/${entry.slug}`}
-          transitionTypes={["case-study"]}
+          to="/work/$slug"
+          params={{ slug: entry.slug }}
+          viewTransition={{ types: ["case-study"] }}
           className="mt-7 inline-flex rounded-md bg-lilac px-4 py-2.5 font-medium text-plum transition-[filter] duration-200 ease-out hover:brightness-110"
         >
           Read the case study →

@@ -1,10 +1,9 @@
 // Rehype plugin for MDX code blocks: Shiki highlighting plus Twoslash type hovers, both at build time.
-// next.config.ts registers this file by path, because Turbopack only accepts serializable MDX options.
 import rehypeShiki from "@shikijs/rehype";
 import { transformerTwoslash } from "@shikijs/twoslash";
 import { createCssVariablesTheme } from "shiki";
 
-// Token colors are CSS variables, set from the DESIGN.md tokens in src/app/code.css.
+// Token colors are CSS variables, set from the DESIGN.md tokens in src/code.css.
 const theme = createCssVariablesTheme({ name: "hylander", variablePrefix: "--shiki-" });
 
 /**
