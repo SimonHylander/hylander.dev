@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { askErrorSchema, askInputSchema, parseAnswer, type SourceId } from "@/lib/ask";
+import { parseAnswer, questionLimits, type SourceId } from "@/lib/ask-shared";
 
 const suggestions = ["What has he integrated?", "How does he use AI?", "Biggest migration?"];
 
@@ -30,9 +30,12 @@ export function AskBox({ sources }: { sources: SourceId[] }) {
   }, []);
 
   async function ask(text: string) {
-    const input = askInputSchema.safeParse({ question: text });
-    if (!input.success) {
-      return setState({ status: "error", reason: input.error.issues[0]?.message ?? "Ask a question first." });
+    const question = text.trim();
+    if (question.length < questionLimits.min.length) {
+      return setState({ status: "error", reason: questionLimits.min.message });
+    }
+    if (question.length > questionLimits.max.length) {
+      return setState({ status: "error", reason: questionLimits.max.message });
     }
 
     const controller = new AbortController();
@@ -44,12 +47,16 @@ export function AskBox({ sources }: { sources: SourceId[] }) {
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input.data),
+        body: JSON.stringify({ question }),
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
-        const body = askErrorSchema.safeParse(await response.json().catch(() => null));
-        return setState({ status: "error", reason: body.success ? body.data.error : "Something went wrong. Try again." });
+        const body: unknown = await response.json().catch(() => null);
+        const reason =
+          body && typeof body === "object" && "error" in body && typeof body.error === "string"
+            ? body.error
+            : "Something went wrong. Try again.";
+        return setState({ status: "error", reason });
       }
 
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -86,7 +93,7 @@ export function AskBox({ sources }: { sources: SourceId[] }) {
           type="text"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          maxLength={300}
+          maxLength={questionLimits.max.length}
           autoComplete="off"
           placeholder="What do you want to know about Simon's work?"
           className="min-w-0 flex-1 bg-transparent py-3.5 text-ink placeholder:text-muted"
