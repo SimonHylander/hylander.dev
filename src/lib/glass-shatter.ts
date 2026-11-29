@@ -286,9 +286,11 @@ export type ShatterOptions = {
   radiusPx: number;
   /** Click impact point in screen CSS px. */
   impact: Point;
+  /** True for the upper-right shard so the diagonal crack mirrors cleanly through its wedge. */
+  mirror?: boolean;
   /** Called right as the crack completes and the DOM shard should hide behind the flying 3D pieces. */
   onBreak: () => void;
-  /** Called once the halves have visibly split apart, to begin scrolling to `#work`. */
+  /** Called once the halves have visibly split apart, to begin scrolling to the target section. */
   onScroll: () => void;
   /** Called after all shards dissolve and the overlay has been cleaned up. */
   onComplete: () => void;
@@ -299,7 +301,7 @@ export type ShatterOptions = {
  * point across the shard, then extruded 3D glass fragments split apart along the cleavage, tumble
  * under moonlight, and dissolve as the page scrolls. Returns a cancel function, or null without WebGL.
  */
-export function shatterGlass({ corners, radiusPx, impact, onBreak, onScroll, onComplete }: ShatterOptions) {
+export function shatterGlass({ corners, radiusPx, impact, mirror = false, onBreak, onScroll, onComplete }: ShatterOptions) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const ratio = Math.min(window.devicePixelRatio || 1, MAX_RATIO);
@@ -337,7 +339,7 @@ export function shatterGlass({ corners, radiusPx, impact, onBreak, onScroll, onC
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
 
   const seed = Math.abs(Math.round(impact[0] * 73 + impact[1] * 139)) || 42;
-  const { pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed);
+  const { pieces, cracks, normal, tangent } = fracturePolygon(corners, radiusPx, impact, seed, mirror);
   if (pieces.length === 0) return null;
 
   const { data, ranges } = buildGeometry(pieces);

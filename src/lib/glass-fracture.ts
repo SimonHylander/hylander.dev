@@ -103,6 +103,7 @@ export function fracturePolygon(
   radiusPx: number,
   impact: Point,
   seed = 1337,
+  mirror = false,
 ): FractureResult {
   const outer = radiusPx > 0 ? round(corners, radiusPx) : [...corners];
   const xs = outer.map(([x]) => x);
@@ -111,9 +112,10 @@ export function fracturePolygon(
   const [minY, maxY] = [Math.min(...ys), Math.max(...ys)];
   const [w, h] = [Math.max(maxX - minX, 1), Math.max(maxY - minY, 1)];
 
-  // Primary diagonal crack runs from top-left toward bottom-right, matching the shard's slant.
-  const startPt: Point = [minX + w * 0.02, minY + h * 0.04];
-  const endPt: Point = [minX + w * 0.86, minY + h * 0.96];
+  // Primary diagonal crack runs through the meat of the wedge from top-left toward bottom-right.
+  // Mirroring flips the offset from the bottom-left shard to the top-right shard.
+  const startPt: Point = [minX + w * (mirror ? 0.14 : 0.02), minY + h * 0.04];
+  const endPt: Point = [minX + w * (mirror ? 0.98 : 0.86), minY + h * 0.96];
   const diagLen = Math.hypot(endPt[0] - startPt[0], endPt[1] - startPt[1]) || 1;
   const tangent: Point = [(endPt[0] - startPt[0]) / diagLen, (endPt[1] - startPt[1]) / diagLen];
   // Up-right normal perpendicular to the diagonal (y points down, so normal has +x, -y).
@@ -151,11 +153,19 @@ export function fracturePolygon(
     });
   }
 
-  // Two deeper anchor seeds keep the far corners as substantial glass plates rather than slivers.
+  // Deeper anchor seeds keep the far corners as substantial glass plates rather than slivers.
   seeds.push(
-    { side: 1, pos: [minX + w * 0.34, minY + h * 0.12] },
-    { side: -1, pos: [minX + w * 0.14, minY + h * 0.78] },
-    { side: -1, pos: [minX + w * 0.44, minY + h * 0.86] },
+    ...(mirror
+      ? [
+          { side: -1 as const, pos: [minX + w * 0.66, minY + h * 0.88] as Point },
+          { side: 1 as const, pos: [minX + w * 0.86, minY + h * 0.22] as Point },
+          { side: 1 as const, pos: [minX + w * 0.56, minY + h * 0.14] as Point },
+        ]
+      : [
+          { side: 1 as const, pos: [minX + w * 0.34, minY + h * 0.12] as Point },
+          { side: -1 as const, pos: [minX + w * 0.14, minY + h * 0.78] as Point },
+          { side: -1 as const, pos: [minX + w * 0.44, minY + h * 0.86] as Point },
+        ]),
   );
 
   // Add 3 tight splinter seeds clustered near the click impact point for crisp radial fracture lines.
