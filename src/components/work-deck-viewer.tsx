@@ -299,17 +299,17 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
                 }}
                 href={`/work/${item.slug}`}
                 draggable={false}
-                // Three or more steps ahead of the front, a card is turned edge-on behind the next
-                // one, and the sliver left to click is under the WCAG 2.2 target size. It leaves the
-                // tab order until the helix turns toward it. Focus turns the helix, so Tab still
-                // reaches each card in turn.
-                tabIndex={onHelix && index - front > 2 ? -1 : undefined}
+                // Three or more steps from the front, a card is turned edge-on behind its neighbour
+                // and the sliver left of it is under the WCAG 2.2 target size, so neither the pointer
+                // nor Tab can reach it until the helix turns toward it. Focus turns the helix, so Tab
+                // still steps through every card, and the arrow buttons turn it in both directions.
+                tabIndex={onHelix && Math.abs(index - front) > 2 ? -1 : undefined}
                 onClick={(event) => onCardClick(event, index)}
                 onFocus={(event) => {
                   // Keyboard focus brings the card forward. A click decides that itself in onCardClick.
                   if (matchMedia(helixQuery).matches && event.currentTarget.matches(":focus-visible")) turnTo(index);
                 }}
-                className="glass group flex w-[min(21rem,78vw)] flex-col rounded-lg p-3"
+                className={`glass group flex w-[min(21rem,78vw)] flex-col rounded-lg p-3 ${onHelix && Math.abs(index - front) > 2 ? "pointer-events-none" : ""}`}
               >
                 <GlassLight />
                 {item.card}
