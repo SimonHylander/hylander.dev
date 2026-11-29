@@ -130,6 +130,7 @@ export function grow(mosaic: SeededMosaic, extra: readonly number[] = []) {
 }
 
 export const cqw = (value: number) => `${+value.toFixed(2)}cqw`;
+const clipCqw = (value: number) => `${+value.toFixed(1)}cqw`;
 
 /**
  * `points` as a CSS `polygon()`, in cqw. With more than one outline, each closes on its own first
@@ -138,7 +139,7 @@ export const cqw = (value: number) => `${+value.toFixed(2)}cqw`;
 export const clipPath = (...outlines: (readonly Point[])[]) => {
   const loops = outlines.map((points) => (outlines.length > 1 ? [...points, ...points.slice(0, 1)] : points));
   const rule = outlines.length > 1 ? "evenodd, " : "";
-  return `polygon(${rule}${loops.flat().map(([x, y]) => `${cqw(x)} ${cqw(y)}`).join(", ")})`;
+  return `polygon(${rule}${loops.flat().map(([x, y]) => `${clipCqw(x)} ${clipCqw(y)}`).join(", ")})`;
 };
 
 /**
@@ -149,6 +150,6 @@ export function shardStyle({ box, corners }: Shard, height: number, radius: numb
   return {
     box: [box.y, WIDTH - box.x - box.width, height - box.y - box.height, box.x].map(cqw).join(" "),
     cut: clipPath(round(corners, radius)),
-    outline: corners.map(([x, y]) => `${+(x / box.width).toFixed(4)} ${+(y / box.height).toFixed(4)}`).join(" "),
+    outline: corners.map(([x, y]) => `${+(x / box.width).toFixed(3)} ${+(y / box.height).toFixed(3)}`).join(" "),
   };
 }

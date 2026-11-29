@@ -16,13 +16,12 @@ import {
   type ThreadStatus,
   type View,
 } from "@/content/ai-workflow";
-import { tools } from "@/content/tools";
 import { definition, eyeColor, looks } from "./agent-avatar";
 import { GlassLight } from "./glass";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 const lastStep = steps.length - 1;
-const t3Mark = tools.find(({ name }) => name === "T3 Code");
+type Mark = { readonly viewBox: string; readonly path: string };
 type Avatars = ReadonlyMap<BotId, { still: string; badge: string }>;
 type MountAvatar = typeof import("open-bot-avatar/dom").mountAvatar;
 
@@ -275,7 +274,7 @@ function Pane({ avatars, view, statuses }: { avatars: Avatars; view: View; statu
  * motion is allowed and the visitor has not paused it. Renders the finished state on the server, without
  * JavaScript and under reduced motion.
  */
-export function AgentLoopClient({ avatars }: { avatars: Avatars }) {
+export function AgentLoopClient({ avatars, t3Mark }: { avatars: Avatars; t3Mark?: Mark }) {
   const [step, setStep] = useState(lastStep);
   const [paused, setPaused] = useState(false);
   const [mountAvatar, setMountAvatar] = useState<MountAvatar>();

@@ -102,7 +102,7 @@ export function HeatmapGrid({
                         setActive(index);
                         show(index);
                       }}
-                      className={`heat-cell size-[8px] min-w-[8px] rounded-[2px] p-0 hover:outline hover:outline-1 hover:outline-offset-0 hover:outline-ink ${levelColors[day.level]}`}
+                      className={`heat-cell ${levelColors[day.level]}`}
                     />
                   );
                 })}

@@ -1,3 +1,5 @@
+"use client";
+
 import { tools, toolsMosaic } from "@/content/tools";
 import { cqw, cut, shardStyle, type Mosaic } from "@/lib/mosaic";
 import { centroid } from "@/lib/polygon";
