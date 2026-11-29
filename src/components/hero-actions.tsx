@@ -17,6 +17,37 @@ import { GlassLight } from "./glass";
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 type ShatterPhase = "idle" | "cracking" | "shattered" | "reforming";
 
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const userScroll = ["wheel", "touchstart", "keydown"] as const;
+
+/**
+ * Scrolls the page to `target` on an ease-in-out curve, slower than the browser's smooth scroll so
+ * the sections between pass by. Wheel, touch or a key hands the scroll back to the reader.
+ */
+function glideTo(target: HTMLElement) {
+  const from = window.scrollY;
+  const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const distance = Math.min(target.getBoundingClientRect().top + from - margin, maxScroll) - from;
+  const duration = Math.min(Math.max(Math.abs(distance) * 0.8, 600), 1200);
+  const start = performance.now();
+  let frame = 0;
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    userScroll.forEach((type) => window.removeEventListener(type, stop));
+  };
+  const step = (now: number) => {
+    const t = Math.min((now - start) / duration, 1);
+    window.scrollTo(0, from + distance * easeInOut(t));
+    if (t < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+
+  userScroll.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+  frame = requestAnimationFrame(step);
+}
+
 // On load the two shards slide in from opposite ends of the seam and meet: this is the seam's
 // direction as a unit vector, in cqw.
 const [seamTop, seamBottom] = heroSplit.rest;
@@ -141,7 +172,7 @@ export function HeroActions({ projectCount, email }: { projectCount: number; ema
   const scrollToSection = (id: "work" | "contact") => {
     const target = document.getElementById(id);
     if (target) {
-      target.scrollIntoView({ behavior: "smooth" });
+      glideTo(target);
       window.history.pushState(null, "", `#${id}`);
     } else {
       window.location.hash = `#${id}`;

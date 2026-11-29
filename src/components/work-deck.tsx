@@ -18,13 +18,13 @@ export function WorkDeck() {
   return (
     <section
       aria-labelledby="deck-heading"
-      className="border-t border-line py-16 md:py-24"
+      className="deck border-t border-line py-16 md:py-24"
     >
       <WorkDeckViewer
         heading={
           <h2
             id="deck-heading"
-            className="text-claim font-semibold tracking-[-0.025em] text-balance"
+            className="deck-heading text-claim font-semibold tracking-[-0.025em] text-balance"
           >
             Projects.{" "}
             <span className="text-muted">Open one to see it working.</span>
