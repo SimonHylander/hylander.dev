@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { career, careerMosaic, jobId } from "@/content/career";
+import { career, careerMosaic } from "@/content/career";
 import { formatYears } from "@/lib/format";
 import { cellStyle, growMosaic } from "@/lib/grow-mosaic";
 import { cqw, grow } from "@/lib/mosaic";
@@ -32,7 +32,7 @@ const layouts = (["narrow", "medium", "wide"] as const).map((name) => {
   };
 });
 
-/** The jobs as a mosaic of glass shards, oldest first. Each shard links to its entry on /cv. */
+/** The jobs as a mosaic of glass shards, oldest first. A click opens a shard to show its first highlight. */
 export function CareerMosaic() {
   const list = useRef<HTMLOListElement>(null);
 
@@ -50,7 +50,7 @@ export function CareerMosaic() {
             className="career-cell"
             style={Object.assign({}, ...layouts.map(({ cells }) => cells[index]))}
           >
-            <a href={`/cv#${jobId(job)}`} className="glass glass-shard career-shard">
+            <button type="button" aria-expanded="false" className="glass glass-shard career-shard">
               <GlassLight />
               <span className="career-label">
                 <span className="flex items-center gap-2 font-mono text-meta text-muted tabular-nums">
@@ -61,7 +61,7 @@ export function CareerMosaic() {
                 <span className="block text-sm text-muted">{job.role}</span>
                 {note && <span className="career-note mt-3 block text-sm/relaxed text-muted">{note}</span>}
               </span>
-            </a>
+            </button>
           </li>
         );
       })}

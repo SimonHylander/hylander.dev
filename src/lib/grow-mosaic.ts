@@ -1,7 +1,7 @@
 import { clipPath, cqw, grow, shardStyle, type SeededMosaic, type Shard } from "./mosaic.ts";
 import { inset, round, widest } from "./polygon.ts";
 
-/** A seeded mosaic whose shard grows while the pointer or focus is on it. */
+/** A seeded mosaic whose shard grows while it is open. */
 export type GrowingMosaic = SeededMosaic & {
   /** Weight a shard gains while it is open. */
   open: number;
@@ -64,20 +64,20 @@ const medium = "(width >= 40rem)";
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 /**
- * Grows the shard under the pointer or with focus, and opens it: the shard's seeds gain weight,
- * so its seams slide out and its neighbours give way, and its item gets `data-open`. `list` is the
- * `.mosaic` element, with one item per seed, each holding a link. Writes the custom properties from
- * `cellStyle` on each item, which take over from the server's layouts. Returns a function that stops it.
+ * Opens the clicked shard and grows it: the shard's seeds gain weight, so its seams slide out and
+ * its neighbours give way, its item gets `data-open` and its button `aria-expanded`. A second click,
+ * a click outside the shards or Escape closes it. `list` is the `.mosaic` element, with one item per
+ * seed, each holding a button. Writes the custom properties from `cellStyle` on each item, which take
+ * over from the server's layouts. Returns a function that stops it.
  */
 export function growMosaic(list: HTMLElement, layouts: Layouts) {
   const cells = [...list.children].filter((cell) => cell instanceof HTMLElement);
   const extra = cells.map(() => 0);
   const speed = cells.map(() => 0);
   const motion = matchMedia(reducedMotion);
-  let [hovered, focused, frame, then] = [-1, -1, 0, 0];
+  let [open, frame, then] = [-1, 0, 0];
 
   const layout = () => layouts[matchMedia(wide).matches ? "wide" : matchMedia(medium).matches ? "medium" : "narrow"];
-  const open = () => (hovered >= 0 ? hovered : focused);
 
   const paint = () => {
     const current = layout();
@@ -96,7 +96,7 @@ export function growMosaic(list: HTMLElement, layouts: Layouts) {
     then = now;
     let moving = false;
     extra.forEach((weight, index) => {
-      const target = index === open() ? layout().open : 0;
+      const target = index === open ? layout().open : 0;
       const [away, velocity] = [weight - target, speed[index] ?? 0];
       const push = (velocity + SPRING * away) * dt;
       const decay = Math.exp(-SPRING * dt);
@@ -109,8 +109,14 @@ export function growMosaic(list: HTMLElement, layouts: Layouts) {
     if (moving) frame = requestAnimationFrame(tick);
   };
 
-  const update = () => {
-    cells.forEach((cell, index) => cell.toggleAttribute("data-open", index === open()));
+  const buttons = cells.map((cell) => cell.querySelector("button"));
+
+  const update = (next: number) => {
+    open = next;
+    cells.forEach((cell, index) => {
+      cell.toggleAttribute("data-open", index === open);
+      buttons[index]?.setAttribute("aria-expanded", String(index === open));
+    });
     if (frame) return;
     then = performance.now();
     frame = requestAnimationFrame(tick);
@@ -118,14 +124,17 @@ export function growMosaic(list: HTMLElement, layouts: Layouts) {
 
   const controller = new AbortController();
   const { signal } = controller;
-  cells.forEach((cell, index) => {
-    const link = cell.querySelector("a");
-    if (!link) return;
-    link.addEventListener("pointerenter", () => ((hovered = index), update()), { signal });
-    link.addEventListener("pointerleave", () => ((hovered = -1), update()), { signal });
-    link.addEventListener("focus", () => ((focused = index), update()), { signal });
-    link.addEventListener("blur", () => ((focused = -1), update()), { signal });
-  });
+  buttons.forEach((button, index) =>
+    button?.addEventListener("click", () => update(index === open ? -1 : index), { signal }),
+  );
+  document.addEventListener(
+    "click",
+    ({ target }) => {
+      if (open >= 0 && !buttons.some((button) => target instanceof Node && button?.contains(target))) update(-1);
+    },
+    { signal },
+  );
+  document.addEventListener("keydown", ({ key }) => key === "Escape" && open >= 0 && update(-1), { signal });
 
   const resize = new ResizeObserver(paint);
   resize.observe(list);
