@@ -65,7 +65,8 @@ const button =
   "grid size-9 place-items-center rounded-md border border-ink/15 text-muted transition-colors duration-200 ease-out hover:border-ink/35 hover:bg-ink/10 hover:text-ink";
 
 /** The same button as glass, for the ones that sit over the sky. */
-const glassButton = "glass glass-control grid size-9 place-items-center rounded-md text-muted hover:text-ink";
+const glassButton =
+  "glass glass-control grid size-9 place-items-center rounded-md text-muted hover:text-ink";
 
 /**
  * The case study cards and the dialog that shows one of them large. Cards are plain links, so
@@ -74,7 +75,7 @@ const glassButton = "glass glass-control grid size-9 place-items-center rounded-
  * From `md` the cards sit on a helix (`.helix-card` in globals.css). One number, `--progress`,
  * says which card is in front. The wheel, a drag, the arrow buttons and focus set a target, and
  * each frame eases `--progress` toward it. Clicking a card brings it to the front. A side panel
- * summarises the front card, and only its Open button opens the dialog. Below `md` the cards are
+ * summarises the front card, and only a click on the panel opens the dialog. Below `md` the cards are
  * a scroll-snapped row with no panel, so a click opens the dialog directly.
  *
  * The first time the track scrolls into view, the helix turns in from two cards back. It skips
@@ -83,15 +84,31 @@ const glassButton = "glass glass-control grid size-9 place-items-center rounded-
  * The dialog morphs out of the card. Arrow keys and the list at the bottom move between case
  * studies, and closing morphs back into the card for the case study that was open last.
  */
-export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: Item[] }) {
+export function WorkDeckViewer({
+  heading,
+  items,
+}: {
+  heading: ReactNode;
+  items: Item[];
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const current = open === null ? undefined : items[open];
   const [front, setFront] = useState(0);
-  const onHelix = useSyncExternalStore(onHelixChange, () => matchMedia(helixQuery).matches, () => false);
-  const helix = useRef<{ progress: number; target: number; frame: number; snap: number; entrance?: number }>({
+  const onHelix = useSyncExternalStore(
+    onHelixChange,
+    () => matchMedia(helixQuery).matches,
+    () => false,
+  );
+  const helix = useRef<{
+    progress: number;
+    target: number;
+    frame: number;
+    snap: number;
+    entrance?: number;
+  }>({
     progress: 0,
     target: 0,
     frame: 0,
@@ -112,15 +129,19 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
     const state = helix.current;
     if (state.entrance !== undefined) {
       const t = Math.min(Math.max((now - state.entrance) / entranceMs, 0), 1);
-      state.progress = entranceFrom + (state.target - entranceFrom) * easeOut(t);
+      state.progress =
+        entranceFrom + (state.target - entranceFrom) * easeOut(t);
       if (t === 1) state.entrance = undefined;
     } else {
       const gap = state.target - state.progress;
       state.progress =
-        matchMedia(reducedMotion).matches || Math.abs(gap) < 0.001 ? state.target : state.progress + gap * followRate;
+        matchMedia(reducedMotion).matches || Math.abs(gap) < 0.001
+          ? state.target
+          : state.progress + gap * followRate;
     }
     render(state.progress);
-    state.frame = state.progress === state.target ? 0 : requestAnimationFrame(tick);
+    state.frame =
+      state.progress === state.target ? 0 : requestAnimationFrame(tick);
   };
 
   const turnTo = (target: number) => {
@@ -131,7 +152,10 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   };
 
   const holdBack = useEffectEvent(() => {
-    Object.assign(helix.current, { progress: entranceFrom, target: entranceFrom });
+    Object.assign(helix.current, {
+      progress: entranceFrom,
+      target: entranceFrom,
+    });
     render(entranceFrom);
   });
 
@@ -144,7 +168,12 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || !matchMedia(helixQuery).matches || matchMedia(reducedMotion).matches) return;
+    if (
+      !track ||
+      !matchMedia(helixQuery).matches ||
+      matchMedia(reducedMotion).matches
+    )
+      return;
     let waiting = false;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -168,9 +197,13 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   const onWheel = useEffectEvent((event: WheelEvent) => {
     if (!matchMedia(helixQuery).matches) return;
     const state = helix.current;
-    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const delta =
+      Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX
+        : event.deltaY;
     // At the first and last card the wheel scrolls the page again.
-    if ((delta < 0 && state.target <= 0) || (delta > 0 && state.target >= last)) return;
+    if ((delta < 0 && state.target <= 0) || (delta > 0 && state.target >= last))
+      return;
     event.preventDefault();
     turnTo(state.target + delta / wheelPerCard);
     clearTimeout(state.snap);
@@ -217,10 +250,20 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
     else clear();
   };
 
-  const go = (index: number) => transition(() => flushSync(() => setOpen((index + items.length) % items.length)));
+  const go = (index: number) =>
+    transition(() =>
+      flushSync(() => setOpen((index + items.length) % items.length)),
+    );
 
   const onCardClick = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     if (dragged.current) dragged.current = false;
     else if (matchMedia(helixQuery).matches) turnTo(index);
@@ -235,7 +278,8 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   };
 
   const step = (direction: 1 | -1) => {
-    if (matchMedia(helixQuery).matches) return turnTo(Math.round(helix.current.target) + direction);
+    if (matchMedia(helixQuery).matches)
+      return turnTo(Math.round(helix.current.target) + direction);
     const card = cardRefs.current[0];
     if (card)
       trackRef.current?.scrollBy({
@@ -255,10 +299,20 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
       <div className="flex items-end justify-between gap-6">
         {heading}
         <div data-requires-js className="flex shrink-0 gap-2 max-sm:hidden">
-          <button type="button" aria-label="Scroll back" onClick={() => step(-1)} className={glassButton}>
+          <button
+            type="button"
+            aria-label="Scroll back"
+            onClick={() => step(-1)}
+            className={glassButton}
+          >
             ←
           </button>
-          <button type="button" aria-label="Scroll forward" onClick={() => step(1)} className={glassButton}>
+          <button
+            type="button"
+            aria-label="Scroll forward"
+            onClick={() => step(1)}
+            className={glassButton}
+          >
             →
           </button>
         </div>
@@ -292,7 +346,11 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
           className="mx-[calc(50%-50vw)] mt-8 [scrollbar-width:none] max-md:flex max-md:snap-x max-md:snap-mandatory max-md:gap-5 max-md:overflow-x-auto max-md:px-[calc(50%-min(10.5rem,39vw))] max-md:py-6 md:relative md:mt-6 md:[perspective:1800px] md:h-[36rem] md:cursor-grab md:overflow-hidden md:select-none md:active:cursor-grabbing"
         >
           {items.map((item, index) => (
-            <li key={item.slug} style={{ "--i": index }} className="deck-card helix-card flex shrink-0 snap-center">
+            <li
+              key={item.slug}
+              style={{ "--i": index }}
+              className="deck-card helix-card flex shrink-0 snap-center"
+            >
               <Link
                 ref={(element) => {
                   cardRefs.current[index] = element;
@@ -303,11 +361,17 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
                 // and the sliver left of it is under the WCAG 2.2 target size, so neither the pointer
                 // nor Tab can reach it until the helix turns toward it. Focus turns the helix, so Tab
                 // still steps through every card, and the arrow buttons turn it in both directions.
-                tabIndex={onHelix && Math.abs(index - front) > 2 ? -1 : undefined}
+                tabIndex={
+                  onHelix && Math.abs(index - front) > 2 ? -1 : undefined
+                }
                 onClick={(event) => onCardClick(event, index)}
                 onFocus={(event) => {
                   // Keyboard focus brings the card forward. A click decides that itself in onCardClick.
-                  if (matchMedia(helixQuery).matches && event.currentTarget.matches(":focus-visible")) turnTo(index);
+                  if (
+                    matchMedia(helixQuery).matches &&
+                    event.currentTarget.matches(":focus-visible")
+                  )
+                    turnTo(index);
                 }}
                 className={`glass group flex w-[min(21rem,78vw)] flex-col rounded-lg p-3 ${onHelix && Math.abs(index - front) > 2 ? "pointer-events-none" : ""}`}
               >
@@ -320,23 +384,23 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
 
         <aside
           aria-label="Case study in front"
-          className="glass absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg p-5 max-md:hidden"
+          className="glass group absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg p-5 max-md:hidden"
         >
           <GlassLight />
-          <div key={items[front]?.slug} className="[animation:fade-in_240ms_var(--ease)]">
+          <div
+            key={items[front]?.slug}
+            className="[animation:fade-in_240ms_var(--ease)]"
+          >
             {items[front]?.summary}
           </div>
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <span className="text-sm text-muted">Live demo inside</span>
-            <button
-              type="button"
-              data-requires-js
-              onClick={() => show(front)}
-              className="rounded-md border border-ink/15 px-3.5 py-2 text-sm font-medium transition-colors duration-200 ease-out hover:border-ink/35 hover:bg-ink/10"
-            >
-              Open ↗
-            </button>
-          </div>
+          {/* Covers the whole panel, so a click anywhere on it opens the dialog. */}
+          <button
+            type="button"
+            data-requires-js
+            aria-label={`Open ${items[front]?.title}`}
+            onClick={() => show(front)}
+            className="absolute inset-0 z-10 cursor-pointer rounded-lg"
+          />
         </aside>
       </div>
 
@@ -348,7 +412,8 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
           close();
         }}
         onClose={() => {
-          if (open !== null) cardRefs.current[open]?.focus({ preventScroll: true });
+          if (open !== null)
+            cardRefs.current[open]?.focus({ preventScroll: true });
           setOpen(null);
         }}
         onClick={(event) => {
@@ -358,8 +423,17 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
         onClickCapture={(event) => {
           // A plain click on a link navigates in a page transition. Without its name the dialog
           // fades with the old page, and only the case study's title and artifact move (CaseMorph).
-          const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-          if (plain && event.target instanceof Element && event.target.closest("a[href]"))
+          const plain =
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey;
+          if (
+            plain &&
+            event.target instanceof Element &&
+            event.target.closest("a[href]")
+          )
             event.currentTarget.style.viewTransitionName = "none";
         }}
         className="glass fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-lg p-0 text-ink backdrop:bg-plum/75 [view-transition-name:work-card]"
@@ -369,20 +443,38 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
         {current && open !== null && (
           <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-5 sm:p-8">
             <div className="mb-6 flex justify-end gap-2">
-              <button type="button" aria-label="Previous case study" onClick={() => go(open - 1)} className={button}>
+              <button
+                type="button"
+                aria-label="Previous case study"
+                onClick={() => go(open - 1)}
+                className={button}
+              >
                 ←
               </button>
-              <button type="button" aria-label="Next case study" onClick={() => go(open + 1)} className={button}>
+              <button
+                type="button"
+                aria-label="Next case study"
+                onClick={() => go(open + 1)}
+                className={button}
+              >
                 →
               </button>
-              <button type="button" aria-label="Close" onClick={close} className={button}>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={close}
+                className={button}
+              >
                 ✕
               </button>
             </div>
 
             {current.detail}
 
-            <nav aria-label="Projects" className="mt-8 border-t border-ink/10 pt-5">
+            <nav
+              aria-label="Projects"
+              className="mt-8 border-t border-ink/10 pt-5"
+            >
               <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {items.map((item, index) => (
                   <li key={item.slug} className="flex">
