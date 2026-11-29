@@ -380,6 +380,267 @@
   }
 }
 
+/*
+ * Hero paired glass shards: one rectangle cut on a slant that swings toward whichever shard is
+ * hovered or focused, while its neighbour yields. Preserves `.seam-in` on load (`translate`),
+ * leaving `transform` free for 3D pointer lean, and uses the career mosaic's gap focus ring.
+ */
+.hero-cell {
+  --glass-outline: var(--outline);
+  position: absolute;
+  inset: var(--box);
+  pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1cqw;
+    clip-path: var(--ring);
+    background: var(--lilac);
+    opacity: 0;
+  }
+  &:has(> :focus-visible)::before {
+    opacity: 1;
+  }
+  &[data-active] {
+    z-index: 1;
+  }
+}
+
+.hero-shard {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  clip-path: var(--cut);
+  pointer-events: auto;
+  /* <GlassLight /> sets where the pointer is over the shard, and the shard leans toward it. */
+  transform: perspective(40rem) rotateX(calc(var(--glass-y, 0) * -5deg)) rotateY(calc(var(--glass-x, 0) * 5deg));
+  transition: background-color 450ms var(--ease);
+
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible,
+  [data-active] > & {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 76%, transparent);
+  }
+}
+
+.hero-split[data-focus] .hero-cell:not([data-active]) > .hero-shard {
+  --glass-fill: color-mix(in oklch, var(--plum-3) 34%, transparent);
+}
+
+.hero-content {
+  transition:
+    opacity 400ms var(--ease),
+    translate 450ms var(--ease);
+
+  .hero-shard:focus-visible &,
+  [data-active] & {
+    translate: var(--nudge-x) var(--nudge-y);
+  }
+}
+
+.hero-split[data-focus] .hero-cell:not([data-active]) .hero-content {
+  opacity: 0.56;
+  translate: var(--yield-x) var(--yield-y);
+}
+
+.hero-note {
+  opacity: 0;
+  translate: 0 var(--note-shift);
+  transition:
+    opacity 320ms var(--ease),
+    translate 360ms var(--ease);
+
+  .hero-shard:focus-visible &,
+  [data-active] & {
+    opacity: 1;
+    translate: none;
+    transition-delay: 110ms;
+  }
+}
+
+/* "See the work" glyph: three stacked cards that fan open along a helix arc on hover or focus. */
+.hero-card-back,
+.hero-card-mid,
+.hero-card-front {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  transition: transform 450ms var(--ease);
+}
+
+.hero-card-back {
+  transform: translate(2.5px, 0px) rotate(-8deg);
+  transition-delay: 65ms;
+}
+
+.hero-card-mid {
+  transform: translate(0px, 0px) rotate(0deg);
+  transition-delay: 30ms;
+}
+
+.hero-card-front {
+  transform: translate(-2.5px, 0px) rotate(8deg);
+}
+
+.hero-shard:focus-visible,
+[data-active] > .hero-shard {
+  .hero-card-back {
+    transform: translate(-3px, -1.5px) rotate(-20deg);
+  }
+  .hero-card-mid {
+    transform: translate(0px, -2px) rotate(-3deg);
+  }
+  .hero-card-front {
+    transform: translate(3.5px, 1px) rotate(15deg);
+  }
+}
+
+/* "Get in touch" glyph: two connected nodes with a live signal pulse on hover or focus. */
+@keyframes hero-signal-travel {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  56% {
+    transform: translate(18px, 12px);
+    opacity: 1;
+  }
+  66%,
+  100% {
+    transform: translate(18px, 12px);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-signal-echo {
+  0%,
+  52% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  92%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.hero-signal-track {
+  transition: stroke 350ms var(--ease);
+}
+
+.hero-signal-beam {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 480ms var(--ease);
+}
+
+.hero-signal-origin {
+  transition: fill 300ms var(--ease);
+}
+
+.hero-signal-target {
+  transition: stroke 350ms var(--ease);
+}
+
+.hero-signal-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  transition: transform 350ms var(--ease);
+}
+
+.hero-signal-dot,
+.hero-signal-echo {
+  opacity: 0;
+}
+
+.hero-signal-echo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hero-shard:focus-visible,
+[data-active] > .hero-shard {
+  .hero-signal-track {
+    stroke: color-mix(in oklch, var(--ink) 50%, transparent);
+  }
+  .hero-signal-beam {
+    stroke-dashoffset: 0;
+  }
+  .hero-signal-origin {
+    fill: var(--ink);
+  }
+  .hero-signal-target {
+    stroke: var(--ink);
+  }
+  .hero-signal-core {
+    transform: scale(1);
+    transition-delay: 180ms;
+  }
+  .hero-signal-dot {
+    animation: hero-signal-travel 1500ms cubic-bezier(0.45, 0, 0.2, 1) infinite;
+  }
+  .hero-signal-echo {
+    animation: hero-signal-echo 1500ms var(--ease) infinite;
+  }
+}
+
+@media (hover: hover) {
+  .hero-shard:hover {
+    --glass-fill: color-mix(in oklch, var(--plum-3) 76%, transparent);
+
+    .hero-content {
+      translate: var(--nudge-x) var(--nudge-y);
+    }
+    .hero-note {
+      opacity: 1;
+      translate: none;
+      transition-delay: 110ms;
+    }
+    .hero-card-back {
+      transform: translate(-3px, -1.5px) rotate(-20deg);
+    }
+    .hero-card-mid {
+      transform: translate(0px, -2px) rotate(-3deg);
+    }
+    .hero-card-front {
+      transform: translate(3.5px, 1px) rotate(15deg);
+    }
+    .hero-signal-track {
+      stroke: color-mix(in oklch, var(--ink) 50%, transparent);
+    }
+    .hero-signal-beam {
+      stroke-dashoffset: 0;
+    }
+    .hero-signal-origin {
+      fill: var(--ink);
+    }
+    .hero-signal-target {
+      stroke: var(--ink);
+    }
+    .hero-signal-core {
+      transform: scale(1);
+      transition-delay: 180ms;
+    }
+    .hero-signal-dot {
+      animation: hero-signal-travel 1500ms cubic-bezier(0.45, 0, 0.2, 1) infinite;
+    }
+    .hero-signal-echo {
+      animation: hero-signal-echo 1500ms var(--ease) infinite;
+    }
+  }
+}
+
 .heat-cell {
   width: 8px;
   height: 8px;
@@ -849,6 +1110,11 @@ html:active-view-transition-type(case-study)::view-transition-old(root) {
 
   .mosaic-shard:hover {
     scale: none;
+  }
+
+  .hero-signal-dot,
+  .hero-signal-echo {
+    animation: none !important;
   }
 
   ::view-transition-group(*),

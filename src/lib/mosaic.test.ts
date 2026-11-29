@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { career, careerMosaic } from "../content/career.ts";
 import { tools, toolsMosaic } from "../content/tools.ts";
+import { cutHeroSplit, heroSplit, type SplitCut } from "./hero-split.ts";
 import { cut, grow } from "./mosaic.ts";
 import { isConvex, roundable } from "./polygon.ts";
 
@@ -32,3 +33,25 @@ for (const [name, mosaic] of Object.entries(careerMosaic)) {
     }
   });
 }
+
+// The hero seam swings between its rest cut and either open cut, including direct sweeps between
+// both open states. Every intermediate cut must stay convex and roundable for the glass shader.
+test("the hero split keeps two convex, roundable shards across every spring state", () => {
+  const lerp = (a: SplitCut, b: SplitCut, t: number): SplitCut => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const paths: readonly (readonly [SplitCut, SplitCut])[] = [
+    [heroSplit.rest, heroSplit.open[0]],
+    [heroSplit.rest, heroSplit.open[1]],
+    [heroSplit.open[0], heroSplit.open[1]],
+  ];
+  for (const [from, to] of paths) {
+    for (const step of [0, 0.25, 0.5, 0.75, 1]) {
+      const split = lerp(from, to, step);
+      const shards = cutHeroSplit(split);
+      assert.equal(shards.length, 2);
+      for (const shard of shards) {
+        assert.ok(isConvex(shard.corners) && shard.corners.length >= 3 && shard.corners.length <= 8, `${split}: ${JSON.stringify(shard.corners)}`);
+        assert.deepEqual(roundable(shard.corners, heroSplit.radius), shard.corners, `${split}: an edge is too short to round`);
+      }
+    }
+  }
+});
