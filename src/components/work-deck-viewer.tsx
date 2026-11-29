@@ -298,7 +298,7 @@ export function WorkDeckViewer({
     <>
       <div className="flex items-end justify-between gap-6">
         {heading}
-        <div data-requires-js className="flex shrink-0 gap-2 max-sm:hidden">
+        <div data-requires-js className="deck-controls flex shrink-0 gap-2 max-sm:hidden">
           <button
             type="button"
             aria-label="Scroll back"
@@ -384,7 +384,7 @@ export function WorkDeckViewer({
 
         <aside
           aria-label="Case study in front"
-          className="glass group absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg p-5 max-md:hidden"
+          className="deck-panel glass group absolute top-[15.5rem] right-0 z-20 w-[19rem] -translate-y-1/2 rounded-lg p-5 max-md:hidden"
         >
           <GlassLight />
           <div

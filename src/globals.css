@@ -1069,6 +1069,62 @@
       animation-timeline: --closing;
       animation-range: entry calc(20% + var(--reveal-step, 0) * 15%) entry 100%;
     }
+
+    /*
+     * The case study deck rises in as its section scrolls up: heading first, then the arrows, the
+     * cards one after another and the side panel last. All of it settles by 85% of the entry,
+     * before the hero's "See the work" scroll stops at the section.
+     */
+    .deck {
+      view-timeline: --deck block;
+    }
+
+    .deck-heading {
+      animation: deck-rise var(--ease) both;
+      animation-timeline: --deck;
+      animation-range: entry 10% entry 50%;
+    }
+
+    .deck-controls {
+      animation: deck-rise var(--ease) both;
+      animation-timeline: --deck;
+      animation-range: entry 25% entry 60%;
+    }
+
+    .deck-panel {
+      animation: deck-panel-in var(--ease) both;
+      animation-timeline: --deck;
+      animation-range: entry 45% entry 85%;
+    }
+
+    @media (width >= 48rem) {
+      .helix-card {
+        animation: deck-card-rise var(--ease) both;
+        animation-timeline: --deck;
+        animation-range: entry calc(20% + var(--i) * 5%) entry calc(60% + var(--i) * 5%);
+      }
+    }
+  }
+}
+
+@keyframes deck-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+/* Translate on the card composes with the helix transform. Opacity would stop the pane blurring the sky. */
+@keyframes deck-card-rise {
+  from {
+    translate: 0 8rem;
+  }
+}
+
+@keyframes deck-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(3rem);
   }
 }
 
