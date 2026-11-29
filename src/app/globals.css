@@ -391,9 +391,11 @@
   animation-delay: calc(900ms + var(--week, 0) * 20ms + var(--weekday, 0) * 12ms);
 }
 
-.heat-cell:hover {
-  outline: 1px solid var(--ink);
-  outline-offset: 0;
+@media (hover: hover) {
+  .heat-cell:hover {
+    outline: 1px solid var(--ink);
+    outline-offset: 0;
+  }
 }
 
 .heat-cell[data-level="0"] {
