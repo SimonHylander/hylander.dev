@@ -283,7 +283,13 @@
   }
 }
 
-/* Hero entrance: one short stagger. CSS only, so the text is there without JavaScript. */
+/*
+ * Hero entrance, CSS only, so everything is there without JavaScript. The headline's words rise
+ * out of their line and "cooking." warms from ink to lilac. The lines below rise in a short
+ * stagger, the "Now" dot sends out one ring, and the two shards of the actions slide in from
+ * opposite ends of their seam. Then the Shipping pane rises and a wave paints its days in,
+ * January first, each day flashing lilac before it settles on its level.
+ */
 @keyframes rise {
   from {
     opacity: 0;
@@ -293,7 +299,105 @@
 
 .reveal {
   animation: rise 700ms var(--ease) both;
-  animation-delay: calc(var(--reveal-step, 0) * 70ms);
+  animation-delay: calc(var(--reveal-step, 0) * 90ms);
+}
+
+/* Room for ascenders and descenders, so the mask only clips the word while it rises. */
+.word-mask {
+  display: inline-block;
+  clip-path: inset(-0.2em -0.15em -0.25em -0.15em);
+}
+
+.word {
+  display: inline-block;
+  animation: word-rise 900ms var(--ease) backwards;
+  animation-delay: calc(var(--reveal-step, 0) * 90ms);
+}
+
+@keyframes word-rise {
+  from {
+    translate: 0 140%;
+  }
+}
+
+.warm {
+  animation:
+    word-rise 900ms var(--ease) backwards calc(var(--reveal-step, 0) * 90ms),
+    warm 1100ms var(--ease) 650ms backwards;
+}
+
+@keyframes warm {
+  from {
+    color: var(--ink);
+  }
+}
+
+.ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--lilac);
+  opacity: 0;
+  animation: now-ping 800ms var(--ease) 300ms backwards;
+}
+
+@keyframes now-ping {
+  from {
+    opacity: 0.6;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 3.5;
+  }
+}
+
+.seam-in {
+  animation: seam-in 1000ms var(--ease) 380ms backwards;
+}
+
+@keyframes seam-in {
+  from {
+    opacity: 0;
+    translate: var(--seam-x) var(--seam-y);
+  }
+}
+
+.arrow-drop {
+  animation: arrow-drop 500ms var(--ease) 1000ms backwards;
+}
+
+@keyframes arrow-drop {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+.heat-cell {
+  animation: paint 520ms var(--ease) backwards;
+  animation-delay: calc(900ms + var(--week, 0) * 20ms + var(--weekday, 0) * 12ms);
+}
+
+.heat-cell[data-level="0"] {
+  animation-name: paint-empty;
+}
+
+@keyframes paint {
+  0% {
+    background-color: color-mix(in oklch, var(--ink) 8%, transparent);
+  }
+  22% {
+    background-color: var(--lilac);
+    scale: 1.25;
+  }
+}
+
+@keyframes paint-empty {
+  22% {
+    background-color: color-mix(in oklch, var(--ink) 22%, transparent);
+  }
 }
 
 @keyframes palette-in {

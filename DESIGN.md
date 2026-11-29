@@ -331,7 +331,7 @@ The second material. The classes are in `globals.css`, the light is in `src/lib/
 
 ### Activity heatmap
 
-Off while `SHOW_HEATMAP` is false: the calendar is nearly empty before Oct 2026. "Shipping": a lit pane of glass, as wide as the hero's actions, holding a 7-row table, one 8px `rounded-[2px]` cell per day and one column per week, 2px gaps. Five levels: ink at 8%, `oklch(0.42 0.07 304)`, `oklch(0.55 0.09 305)`, `oklch(0.7 0.1 306)`, lilac. These three in-between steps exist only for this ramp. The grid is one tab stop with arrow-key movement; hovering or focusing a day writes its count into the muted note below. On narrow screens the scroller opens on the latest week (a right-to-left scroller, so no JavaScript is needed).
+Off while `SHOW_HEATMAP` is false: the calendar is nearly empty before Oct 2026. "Shipping": a lit pane of glass, as wide as the hero's actions, holding a 7-row table of the calendar year, January to December, one 8px `rounded-[2px]` cell per day and one column per week, 2px gaps. Days after today are hollow, a 1px ring of ink at 8%. Five levels: ink at 8%, `oklch(0.42 0.07 304)`, `oklch(0.55 0.09 305)`, `oklch(0.7 0.1 306)`, lilac. These three in-between steps exist only for this ramp. The grid is one tab stop with arrow-key movement; hovering or focusing a day writes its count into the muted note below. On narrow screens the scroller opens on the latest week (a right-to-left scroller, so no JavaScript is needed).
 
 ### Case study meta row
 
@@ -340,7 +340,7 @@ A `dl` between two hairlines: Role, Years (mono), Pillar, Result. The Result val
 ### Motion
 
 - Ease: `cubic-bezier(.22, 1, .36, 1)` everywhere (`--ease`, Tailwind `ease-out`).
-- Hero: one CSS-only rise (6px, 700ms, 70ms stagger: headline, name, "Now" line, then buttons).
+- Hero: one CSS-only entrance of about 2.5s. The headline's words rise out of their line through a clip mask (900ms, 90ms apart), and "cooking." warms from ink to lilac. The name and "Now" lines rise 6px in a 90ms stagger, and the "Now" dot sends out one lilac ring. The two action shards slide 12cqw along their seam from opposite ends and meet (1000ms), then their arrows drop in. The Shipping pane rises, and a wave paints its days in, January first (from 900ms, 20ms per week, 12ms per weekday): each day flashes lilac and settles on its level.
 - Partner graph pulses: 1.1s on `cubic-bezier(.45, 0, .2, 1)`, one every 700ms. Canary split 450ms, review bars 700ms, pipeline chips 280ms apart.
 - Palette 200ms, toast 240ms, hover shifts 300ms.
 - Sky: the only ambient loop. It fades in over 1.2s once the shader is ready.

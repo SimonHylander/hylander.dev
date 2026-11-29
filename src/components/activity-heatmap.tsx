@@ -6,18 +6,19 @@ import { getContributions } from "@/lib/contributions";
 const github = profile.socials.find(({ label }) => label === "GitHub");
 
 /**
- * "Shipping": Simon's public GitHub contributions for the last 12 months. Renders nothing when
+ * "Shipping": Simon's public GitHub contributions this calendar year. Renders nothing when
  * `SHOW_HEATMAP` is off or the calendar could not be fetched.
  */
 export async function ActivityHeatmap() {
   if (!SHOW_HEATMAP || !github) return null;
-  const days = await getContributions(new URL(github.href).pathname.slice(1));
-  if (!days) return null;
+  const calendar = await getContributions(new URL(github.href).pathname.slice(1));
+  if (!calendar) return null;
+  const { year, days } = calendar;
   const total = days.reduce((sum, { count }) => sum + count, 0);
 
   return (
     <section aria-labelledby="shipping-heading" className="pb-16 md:pb-24">
-      <div className="glass max-w-xl rounded-lg p-5">
+      <div className="reveal glass max-w-xl rounded-lg p-5 [--reveal-step:6]">
         <GlassLight />
         <div className="mx-auto w-max max-w-full">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-3">
@@ -25,10 +26,10 @@ export async function ActivityHeatmap() {
               Shipping
             </h2>
             <p className="font-mono text-meta text-muted tabular-nums">
-              {total.toLocaleString("en")} contributions in 12 months
+              {total.toLocaleString("en")} contributions in {year}
             </p>
           </div>
-          <HeatmapGrid days={days} defaultNote="Most of my code is in private repositories. The projects below describe it." />
+          <HeatmapGrid year={year} days={days} defaultNote="Most of my code is in private repositories. The projects below describe it." />
         </div>
       </div>
     </section>

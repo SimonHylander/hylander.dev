@@ -20,18 +20,28 @@ const describe = ({ date, count }: ContributionDay) =>
 const steps: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
 
 /**
- * The contribution calendar as a 7-row table, one column per week, Sunday on top. Hovering or
+ * The contribution calendar for one year as a 7-row table, one column per week, Sunday on top.
+ * Days after today are hollow. On load a wave paints the days in, January first. Hovering or
  * focusing a day writes its count into the note below. The grid is one tab stop; arrow keys move
  * inside it. The scroller is right-to-left, so on narrow screens it opens on the latest week
  * without JavaScript.
  */
-export function HeatmapGrid({ days, defaultNote }: { days: readonly ContributionDay[]; defaultNote: string }) {
+export function HeatmapGrid({
+  year,
+  days,
+  defaultNote,
+}: {
+  year: number;
+  days: readonly ContributionDay[];
+  defaultNote: string;
+}) {
   const [note, setNote] = useState<string | null>(null);
   const [active, setActive] = useState(days.length - 1);
   const tableRef = useRef<HTMLTableElement>(null);
 
-  const offset = days[0] ? new Date(`${days[0].date}T00:00:00Z`).getUTCDay() : 0;
-  const weeks = Math.ceil((offset + days.length) / 7);
+  const offset = new Date(Date.UTC(year, 0, 1)).getUTCDay();
+  const yearLength = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000;
+  const weeks = Math.ceil((offset + yearLength) / 7);
   const rows = Array.from({ length: 7 }, (_, weekday) =>
     Array.from({ length: weeks }, (_, week) => week * 7 + weekday - offset),
   );
@@ -68,13 +78,23 @@ export function HeatmapGrid({ days, defaultNote }: { days: readonly Contribution
           <tbody>
             {rows.map((row, weekday) => (
               <tr key={weekday}>
-                {row.map((index) => {
+                {row.map((index, week) => {
                   const day = days[index];
-                  if (!day) return <td key={index} className="size-[8px] min-w-[8px] p-0" />;
+                  if (!day) {
+                    const future = index >= days.length && index < yearLength;
+                    return (
+                      <td
+                        key={index}
+                        className={`size-[8px] min-w-[8px] p-0 ${future ? "rounded-[2px] shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--ink)_8%,transparent)]" : ""}`}
+                      />
+                    );
+                  }
                   return (
                     <td
                       key={day.date}
                       data-index={index}
+                      data-level={day.level}
+                      style={{ "--week": week, "--weekday": weekday }}
                       tabIndex={index === active ? 0 : -1}
                       aria-label={describe(day)}
                       onMouseEnter={() => show(index)}
@@ -82,7 +102,7 @@ export function HeatmapGrid({ days, defaultNote }: { days: readonly Contribution
                         setActive(index);
                         show(index);
                       }}
-                      className={`size-[8px] min-w-[8px] rounded-[2px] p-0 hover:outline hover:outline-1 hover:outline-offset-0 hover:outline-ink ${levelColors[day.level]}`}
+                      className={`heat-cell size-[8px] min-w-[8px] rounded-[2px] p-0 hover:outline hover:outline-1 hover:outline-offset-0 hover:outline-ink ${levelColors[day.level]}`}
                     />
                   );
                 })}

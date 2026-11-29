@@ -42,11 +42,23 @@ const heroActions = [
 
 const cqw = (value: number) => `${+value.toFixed(2)}cqw`;
 
+// On load the two shards slide in from opposite ends of the seam and meet: this is the seam's
+// direction as a unit vector, in cqw.
+const [[[seamTop, seamBottom]]] = heroSplit.rows;
+const seamLength = Math.hypot(seamBottom - seamTop, heroSplit.height);
+const seam = [
+  (seamBottom - seamTop) / seamLength,
+  heroSplit.height / seamLength,
+] as const;
+
 const heroShards = cut(heroSplit).flatMap(({ box, corners }, index) => {
   const action = heroActions[index];
   if (!action) return [];
   const { height, radius } = heroSplit;
+  const side = index === 0 ? -1 : 1;
   const style: CSSProperties & { "--glass-outline": string } = {
+    "--seam-x": cqw(side * seam[0] * 12),
+    "--seam-y": cqw(side * seam[1] * 12),
     inset: [box.y, 100 - box.x - box.width, height - box.y - box.height, box.x]
       .map(cqw)
       .join(" "),
@@ -76,18 +88,24 @@ export default function HomePage() {
         <div>
           <h1
             id="intro"
-            className="reveal text-display font-semibold tracking-[-0.03em] text-balance"
+            className="text-display font-semibold tracking-[-0.03em] text-balance"
           >
-            {profile.headline.lead}{" "}
-            <span className="text-lilac">{profile.headline.accent}</span>
+            <span className="word-mask">
+              <span className="word">{profile.headline.lead}</span>
+            </span>{" "}
+            <span className="word-mask">
+              <span className="word warm text-lilac [--reveal-step:1]">
+                {profile.headline.accent}
+              </span>
+            </span>
           </h1>
-          <p className="reveal mt-7 text-lg text-muted [--reveal-step:1]">
+          <p className="reveal mt-7 text-lg text-muted [--reveal-step:2]">
             <span className="font-medium text-ink">{profile.name}</span>.{" "}
             {profile.role} in {profile.location}.
           </p>
-          <p className="reveal mt-3 flex items-start gap-3 text-lg text-muted [--reveal-step:2]">
+          <p className="reveal mt-3 flex items-start gap-3 text-lg text-muted [--reveal-step:3]">
             <span aria-hidden className="flex h-lh shrink-0 items-center">
-              <span className="size-2 rounded-full bg-lilac" />
+              <span className="ping relative size-2 rounded-full bg-lilac" />
             </span>
             <span>
               Working on growth and integrations at {currentJob.company}
@@ -102,7 +120,7 @@ export default function HomePage() {
                 key={href}
                 href={href}
                 style={style}
-                className="reveal group glass glass-shard absolute transition-colors duration-500 ease-out [--reveal-step:3] hover:[--glass-fill:color-mix(in_oklch,var(--plum-3)_78%,transparent)] focus-visible:outline-offset-[-4px] focus-visible:[--glass-fill:color-mix(in_oklch,var(--plum-3)_78%,transparent)]"
+                className="seam-in group glass glass-shard absolute transition-colors duration-500 ease-out hover:[--glass-fill:color-mix(in_oklch,var(--plum-3)_78%,transparent)] focus-visible:outline-offset-[-4px] focus-visible:[--glass-fill:color-mix(in_oklch,var(--plum-3)_78%,transparent)]"
               >
                 <GlassLight />
                 <span
@@ -112,7 +130,7 @@ export default function HomePage() {
                   <svg
                     aria-hidden
                     viewBox="0 0 24 24"
-                    className={`size-5 fill-none stroke-current stroke-2 transition-transform duration-300 ease-out [stroke-linecap:round] [stroke-linejoin:round] group-hover:translate-y-0.5 ${arrow}`}
+                    className={`arrow-drop size-5 fill-none stroke-current stroke-2 transition-transform duration-300 ease-out [stroke-linecap:round] [stroke-linejoin:round] group-hover:translate-y-0.5 ${arrow}`}
                   >
                     <path d="M12 5v14M6 13l6 6 6-6" />
                   </svg>
