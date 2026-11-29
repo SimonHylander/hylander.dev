@@ -6,6 +6,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -53,6 +54,12 @@ function transition(update: () => void) {
   return document.startViewTransition(update);
 }
 
+function onHelixChange(callback: () => void) {
+  const query = matchMedia(helixQuery);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
 /** An outline button on a pane of glass. */
 const button =
   "grid size-9 place-items-center rounded-md border border-ink/15 text-muted transition-colors duration-200 ease-out hover:border-ink/35 hover:bg-ink/10 hover:text-ink";
@@ -83,6 +90,7 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
   const [open, setOpen] = useState<number | null>(null);
   const current = open === null ? undefined : items[open];
   const [front, setFront] = useState(0);
+  const onHelix = useSyncExternalStore(onHelixChange, () => matchMedia(helixQuery).matches, () => false);
   const helix = useRef<{ progress: number; target: number; frame: number; snap: number; entrance?: number }>({
     progress: 0,
     target: 0,
@@ -291,6 +299,11 @@ export function WorkDeckViewer({ heading, items }: { heading: ReactNode; items: 
                 }}
                 href={`/work/${item.slug}`}
                 draggable={false}
+                // Three or more steps ahead of the front, a card is turned edge-on behind the next
+                // one, and the sliver left to click is under the WCAG 2.2 target size. It leaves the
+                // tab order until the helix turns toward it. Focus turns the helix, so Tab still
+                // reaches each card in turn.
+                tabIndex={onHelix && index - front > 2 ? -1 : undefined}
                 onClick={(event) => onCardClick(event, index)}
                 onFocus={(event) => {
                   // Keyboard focus brings the card forward. A click decides that itself in onCardClick.
