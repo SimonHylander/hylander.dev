@@ -1,0 +1,43 @@
+export const metadata = {
+  title: "Garbage collection days",
+  summary: "A service for Ljusdal Energi that tells residents which day their garbage is collected.",
+  date: "2026-11-28",
+  draft: true,
+  // TODO(simon): integrations if it read from Ljusdal Energi's own systems, architecture if the clean architecture setup is the story.
+  pillar: "integrations",
+  tagline: "Garbage collection days by address",
+  company: "Ljusdal Energi",
+  role: "Developer, as a consultant through Skoglit",
+  // TODO(simon): confirm the period. The prototype repo has commits from 19 to 21 February 2024.
+  stack: [".NET", "C#", "ASP.NET Core", "Entity Framework Core", "SQL Server", "MediatR", "Carter", "Svelte"],
+};
+
+## Problem
+
+{/* TODO(simon): What residents did before to find their collection day, and why Ljusdal Energi wanted this built. */}
+
+## My role
+
+I built the service as a consultant through Skoglit.
+
+{/* TODO(simon): Who you worked with at Ljusdal Energi and Skoglit, and what you owned. */}
+
+## How it works
+
+A resident searches for their address and gets back their collection days.
+
+The prototype searches a table of addresses keyed by a FlexPlace code. Each address has a priority based on its distance from Ljusdal, so the closest matches come first.
+
+{/* TODO(simon): Where the FlexPlace addresses and the collection schedules come from, and how the service gets them. */}
+
+{/* TODO(simon): Where residents see it: the Ljusdal Energi website, the Ljusdal Energi app, or both. */}
+
+## Decisions
+
+The service follows clean architecture. Domain, Application, Infrastructure and Presentation are separate projects. Each request goes through a MediatR query handler, and Carter modules define the HTTP endpoints.
+
+{/* TODO(simon): Why clean architecture for a service this size, and why Svelte for the client. */}
+
+## Result
+
+{/* TODO(simon): Whether it shipped, and numbers such as addresses covered or lookups per month. */}
