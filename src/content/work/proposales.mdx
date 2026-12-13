@@ -15,11 +15,9 @@ export const metadata = {
 
 Proposales helps hotels sell their services. My team connects the product to the software each hotel uses.
 
-Some business rules ran in the platform and the rest ran in the app. To understand how we handled a booking, we had to follow the code in both places.
+We split the business logic between the platform and the app. When we started building AI pipelines and MCP servers on the platform, part of the logic we needed was in the app.
 
-The app also had to understand each hotel system's data format. In the example above, the system that sent the booking determines which field holds the arrival date.
-
-AI pipelines and MCP servers had to handle the same differences. When we started using coding agents, we saw how often we'd solved the same problem differently across integrations.
+The platform also exposed each hotel system's data format to every client. When we started using coding agents, we saw how often we'd solved the same problem differently across integrations.
 
 ## How we split the work
 
@@ -33,6 +31,6 @@ We used domain-driven design to model the business rules the integrations shared
 
 In our hexagonal architecture, the core owns the business rules. It defines the interfaces, or ports, that the adapters implement.
 
-Each adapter has an anti-corruption layer that translates between the hotel system's format and our domain model. In the example above, a business rule can use `arrivalDate` without checking whether the hotel sent `arrival_date` or `checkIn`.
+Each adapter has an anti-corruption layer that translates between the hotel system's format and our domain model. When a hotel system changes its data format, we can update its adapter without changing the business rules.
 
 {/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}
