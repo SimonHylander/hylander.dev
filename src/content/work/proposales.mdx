@@ -43,8 +43,6 @@ We approached the rebuild with domain-driven design, which made it straightforwa
 
 The application core holds a generic domain model that each integration extends for its own needs. Each integration lives in its own adapter and translates into the shared domain language. An anti-corruption layer in each adapter keeps integration specifics out of the core.
 
-{/* TODO(simon): A diagram of the core, the ports and the adapters, and an example of what one adapter translates. */}
-
 ## Result
 
 {/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}
