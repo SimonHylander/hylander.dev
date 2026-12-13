@@ -1,7 +1,7 @@
 export const metadata = {
   title: "Decoupling hotel integrations",
   summary:
-    "At Proposales, I helped redesign how we connect to hotel systems. We moved the code for each system into its own adapter so our apps could use a shared data model.",
+    "At Proposales, I helped redesign our hotel integrations. We moved business rules from the platform and the app into a shared core and gave each hotel system its own adapter.",
   date: "2026-11-28",
   pillar: "integrations",
   tagline: "Ports and adapters",
@@ -15,7 +15,9 @@ export const metadata = {
 
 Proposales helps hotels sell their services. My team connects the product to the software each hotel uses.
 
-Our platform passed each hotel system's field names and data formats on to the apps. In the booking example above, an app needs to know which system sent the booking just to read the arrival date.
+Some business rules ran in the platform and the rest ran in the app. To understand how we handled a booking, we had to follow the code in both places.
+
+The app also had to understand each hotel system's data format. In the example above, the system that sent the booking determines which field holds the arrival date.
 
 AI pipelines and MCP servers had to handle the same differences. When we started using coding agents, we saw how often we'd solved the same problem differently across integrations.
 

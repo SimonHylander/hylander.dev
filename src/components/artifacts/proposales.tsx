@@ -40,11 +40,15 @@ function BookingFlow({ decoupled }: { decoupled: boolean }) {
                 <span className="font-semibold">Domain core</span>
                 <code className="font-mono text-meta text-lilac">arrivalDate</code>
               </div>
+              <div className="text-sm text-lilac">All business rules</div>
             </div>
           </>
         ) : (
           <div className="flex min-h-[9.125rem] flex-col justify-center gap-4 rounded-lg border border-dashed border-muted bg-plum/40 @sm:min-h-[9.625rem]">
-            <div className="font-semibold">Platform</div>
+            <div>
+              <div className="font-semibold">Platform</div>
+              <div className="text-sm text-lilac">Some business rules</div>
+            </div>
             <div className="grid grid-cols-2 divide-x divide-line">
               {systems.map(({ id, field }) => (
                 <div key={id} className="flex flex-col gap-1">
@@ -58,7 +62,12 @@ function BookingFlow({ decoupled }: { decoupled: boolean }) {
         <FlowLinks from={decoupled ? 1 : 2} to={3} />
       </div>
       <div className="grid grid-cols-3 gap-1.5 @sm:gap-4">
-        <DiagramNode icon="app">App</DiagramNode>
+        <DiagramNode icon="app">
+          <span>
+            App
+            {!decoupled && <span className="block text-sm text-lilac">Rest of the rules</span>}
+          </span>
+        </DiagramNode>
         <DiagramNode icon="pipeline">AI pipeline</DiagramNode>
         <DiagramNode icon="server">MCP server</DiagramNode>
       </div>
@@ -67,25 +76,25 @@ function BookingFlow({ decoupled }: { decoupled: boolean }) {
 }
 
 export const proposales = {
-  title: "Example booking data",
+  title: "Example booking flow",
   initial: 1,
   views: [
     {
       label: "Before",
       graphic: <BookingFlow decoupled={false} />,
       description:
-        "The platform passes arrival_date from system A and checkIn from system B to the app, AI pipeline, and MCP server.",
-      caption: <>Each app has to check which system sent the booking before it can read the arrival date.</>,
+        "The platform handles two hotel booking formats and runs some business rules. The app runs the rest.",
+      caption:
+        "The platform ran some of the booking rules. The app ran the rest.",
     },
     {
       label: "After",
       graphic: <BookingFlow decoupled />,
       description:
-        "The adapters map arrival_date and checkIn to arrivalDate. The core uses that field for the app, AI pipeline, and MCP server.",
+        "The adapters map arrival_date and checkIn to arrivalDate. The shared core runs all the business rules for the app, AI pipeline, and MCP server.",
       caption: (
         <>
-          Both adapters return <code>arrivalDate</code>. If system A renames <code>arrival_date</code>, we update only
-          adapter A.
+          The core runs the booking rules for all three clients. Both adapters return <code>arrivalDate</code>.
         </>
       ),
     },
