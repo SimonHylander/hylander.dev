@@ -1,50 +1,36 @@
 export const metadata = {
-  title: "Platform & Integration Decoupling",
+  title: "Decoupling hotel integrations",
   summary:
-    "Large decoupling effort for integrations against our platform. Built a hexagonal architecture with domain-driven design in order to prevent integration leakage into the application core with a common domain model that handles business rules.",
+    "At Proposales, I helped redesign our hotel integrations. We moved business rules from the platform and the app into a shared core and gave each hotel system its own adapter.",
   date: "2026-11-28",
   pillar: "integrations",
   tagline: "Ports and adapters",
   company: "Proposales",
-  role: "Fullstack Engineer",
+  role: "Full-stack engineer",
   period: { start: "2026-02" },
-  stack: ["Typescript", "Node.js", "Effect"],
+  stack: ["TypeScript", "Node.js", "Effect"],
 };
 
-## Context
+## Why the integrations were hard to change
 
-I work on a team that builds and maintains the most important integrations in a sales product for hotels. Each integration connects the product to an external hospitality system.
+Proposales helps hotels sell their services. My team connects the product to the software each hotel uses.
 
-## Problem
+We split the business logic between the platform and the app. When we started building AI pipelines and MCP servers on the platform, part of the logic we needed was in the app.
 
-The integrations had become tightly coupled to the platform and hard to maintain. The codebase also showed the usual cost of moving fast: tangled code that was hard to reason about and few shared design patterns or principles. Once agents started working in the codebase, these problems surfaced at an alarming pace.
+The platform also exposed each hotel system's data format to every client. When we started using coding agents, we saw how often we'd solved the same problem differently across integrations.
 
-**Integrations leaked into the platform.** Each integration pushed its own domain details and wire shapes into the platform, so the platform had to know how every external system worked.
+## How we split the work
 
-**New consumers hit the same problems.** Agents multiplied what we could build, so we wanted more products on top of the platform and its integrations. Existing applications, AI pipelines and MCP servers all tried to build on the platform, and each one ran into the same pitfalls and inconsistencies.
-
-## My role
+I designed the architecture with the platform and growth teams. The platform team defined how apps and integrations would connect to Proposales. My team rebuilt the integration code around a shared core.
 
 {/* TODO(simon): What you owned in the rebuild, who you worked with, and how the work was split between your team and the platform team. */}
 
-Designed the architecture in collaboration with platform and growth teams.
+## What belongs in the core
 
-## Decisions
+We used domain-driven design to model the business rules the integrations shared. Each integration can extend the model with details specific to its hotel system.
 
-### Rebuild instead of patch
+In our hexagonal architecture, the core owns the business rules. It defines the interfaces, or ports, that the adapters implement.
 
-We decided to break things down and rethink the approach from the start. The platform team redesigned the platform so that any integration or app could build on it. My team rebuilt how we build integrations, starting with a core that any external hospitality system can extend.
-
-### Model the domain first
-
-We approached the rebuild with domain-driven design, which made it straightforward to break down the pieces we would need. Once the base requirements were sketched out, a hexagonal architecture was the clear fit.
-
-### A hexagonal core with one adapter per integration
-
-The application core holds a generic domain model that each integration extends for its own needs. Each integration lives in its own adapter and translates into the shared domain language. An anti-corruption layer in each adapter keeps integration specifics out of the core.
-
-{/* TODO(simon): A diagram of the core, the ports and the adapters, and an example of what one adapter translates. */}
-
-## Result
+Each adapter has an anti-corruption layer that translates between the hotel system's format and our domain model. When a hotel system changes its data format, we can update its adapter without changing the business rules.
 
 {/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}

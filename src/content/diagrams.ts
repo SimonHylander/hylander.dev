@@ -84,11 +84,11 @@ const branch = (captionY: number) => [[14, 46], [14, captionY + 7], [24, caption
 
 /** Treddy: the marketplace core, then identity, payments, shipping and the partner API. */
 export const treddyDiagram = defineDiagram({
-  title: "Treddy platform, built up in five steps: marketplace core, identity, payments, shipping, partner API.",
+  title: "Treddy connects its partner API to identity, payment, and shipping providers through the core that manages each sale.",
   width: 320,
   height: 356,
   nodes: {
-    core: { step: 1, label: "Treddy core", detail: "fraud reduction", x: 0, y: 0, w: 140 },
+    core: { step: 1, label: "Treddy core", detail: "Payment holds", x: 0, y: 0, w: 140 },
     identity: { step: 2, caption: "Identity", x: 30, y: 72 },
     bankId: { step: 2, label: "BankID", x: 30, y: 92, w: 60 },
     ftn: { step: 2, label: "Finnish Trust Network", x: 98, y: 92, w: 160 },
