@@ -6,10 +6,10 @@ import steps from "./treddy-se/steps.png";
 export const metadata = {
   title: "Treddy.se",
   summary:
-    "I led the architecture and development of Treddy, a service that makes second-hand trades between people safe, from payment link to partner API.",
+    "I led development of Treddy, a payment service for second-hand sales. Sellers could share a payment link directly with a buyer, and marketplaces could offer Treddy through our API.",
   date: "2026-10-19",
   pillar: "integrations",
-  tagline: "Safe second-hand trade on any marketplace",
+  tagline: "Payments and shipping for second-hand sales",
   company: "Treddy",
   role: "Technical architecture and development lead",
   period: { start: "2021-09", end: "2024-04" },
@@ -19,98 +19,78 @@ export const metadata = {
 
 {/* The page renders the title, summary, role, period, metric and the Stack section from `metadata`. */}
 
-## Problem
+## Why Treddy held the payment
 
-Buying second-hand from a stranger online means one side has to trust the other. The buyer pays first and hopes the item arrives, or the seller ships first and hopes to get paid. The Swedish National Council for Crime Prevention (BRÅ) counted 449,000 Swedes exposed to sales fraud in 2020.
+Treddy's CEO started the company after paying for a used camera that never arrived. In 2020, the Swedish National Council for Crime Prevention (Brå) estimated that 449,000 people in Sweden experienced sales fraud.
 
-Treddy's CEO started the company after paying for a used camera that never arrived. The goal was a service between buyer and seller on any ad site, such as Facebook Marketplace, so that neither side has to trust the other.
+If the seller shipped first, they risked never getting paid. Treddy held the money so the seller could confirm payment before shipping and the buyer could inspect the item before payout.
 
 ## My role
 
-I led the technical architecture and development from September 2021 to April 2024, as a consultant through Skoglit. I built the consumer product that launched on treddy.se in early 2022. From December 2022 I also built the Treddy Developer Platform, which let marketplaces build Treddy into their own sites.
+From September 2021 to April 2024, I worked on Treddy as a consultant through Skoglit. I designed the architecture and built the consumer service that launched on treddy.se in early 2022. That December, I started building the Treddy Developer Platform for marketplaces and rental sites.
 
 {/* TODO(simon): Team size, and what you owned beyond the architecture. */}
 
-## How a trade works
+## Why we started with payment links
 
-Treddy has no listings of its own. The seller lists the item wherever they like, and Treddy handles the deal: identity, payment, shipping and support.
+Sellers already listed their items on sites like Facebook Marketplace. A seller could share a Treddy payment link in the listing or send it directly to the buyer. That let us launch without waiting for a marketplace to integrate our API.
 
-<Figure src={home} alt="The treddy.se home page: 'Buy, sell and ship second-hand. On Facebook and every other marketplace', with buttons to create or request a payment link." caption="The treddy.se home page in November 2022. Sellers create a payment link. Buyers can request one." />
+<Figure src={home} alt="The Treddy home page with buttons to create or request a payment link." caption="The November 2022 home page also let buyers request a payment link." />
 
-A trade runs in five steps:
+The seller described the item and chose a shipping option when creating the link. Selling was free. The buyer paid for shipping and a fee of 2.5% of the item price.
 
-1. **The seller creates a payment link.** They describe the item, choose shipping and get a link to share in the ad or with the buyer.
-2. **The buyer pays.** Treddy holds the money until the buyer has the item.
-3. **The seller ships.** Treddy books shipping with DB Schenker and emails the label to the seller.
-4. **The buyer collects and inspects.** The buyer picks up the parcel at a Schenker agent and has 24 hours to inspect and approve it.
-5. **The seller gets paid.** Treddy pays out when the buyer approves, or after 24 hours if the buyer does nothing.
+## When Treddy released the money
 
-<Figure src={steps} alt="The five steps of a Treddy trade on a vertical timeline, from creating a payment link to the seller getting paid." caption="The five steps, as the home page explained them." />
+Once the buyer paid, Treddy booked shipping with DB Schenker and emailed the seller a shipping label. Treddy set a deadline for each step.
 
-Users sign in with BankID, which verifies both sides of every trade. Selling is free. The buyer pays shipping plus 2.5% of the price. The site met WCAG 2.1 AA.
+- If the seller didn't ship within 7 days, Treddy refunded the buyer.
+- If the buyer didn't collect the parcel from the Schenker pickup point within 14 days, Schenker returned it to the seller.
+- After pickup, the buyer had 24 hours to inspect the item. Treddy paid the seller as soon as the buyer approved it, or after 24 hours if the buyer didn't respond.
 
-<Figure src={mockup} alt="The treddy.se home page on a laptop and a phone." caption="An earlier version of the home page, on desktop and mobile." />
-
-## Decisions
-
-### A payment link instead of a marketplace
-
-A payment link works on any ad site without the site doing anything, so Treddy could launch before a single marketplace signed on. The seller creates the link once, and anyone with it can buy, as in a web shop.
-
-### Hold the money until the buyer approves
-
-Treddy locks the buyer's money at payment and releases it only when the buyer approves the item. Each step has a deadline, and each deadline has an outcome:
-
-- If the seller does not ship within 7 days, Treddy refunds the buyer.
-- If the buyer does not collect the parcel within 14 days, it goes back to the seller.
-- If the buyer does not respond within 24 hours of collecting, the item counts as approved.
-
-No deal stays open forever.
+<Figure src={steps} alt="Treddy's five steps for a sale. The seller shares a link, the buyer pays, the seller ships, the buyer inspects the item, and Treddy pays the seller." caption="The home page showed when the seller would get paid." />
 
 {/* TODO(simon): How the payment hold and payouts were built (Stripe, Ping Payments, PSD2), and why. */}
 
-### Connect every provider behind one API
+<Figure src={mockup} alt="An earlier version of treddy.se on a laptop and a phone." caption="The site met WCAG 2.1 AA." />
 
-Each part of a trade depends on an outside provider. I connected them all behind one API layer, which both the consumer product and the partners use.
+## How marketplaces used Treddy
+
+I built one API for treddy.se and our partners. Marketplaces and rental sites could use it to verify identities, take payments, and arrange shipping. Treddy handled customer support for each sale.
 
 <BuildDiagram diagram={treddyDiagram}>
 <DiagramStep>
 
-**The core.** The core runs the trade flow: payment links, the payment hold, deadlines and payouts. Every integration below connects to it.
+Treddy's core created payment links, tracked deadlines, and decided when to release or refund a payment.
 
 </DiagramStep>
 <DiagramStep>
 
-**Identity.** Users verify their identity with BankID or the Finnish Trust Network. Buyer and seller also sign the digital purchase contract with BankID.
+Buyers and sellers verified their identities with BankID or the Finnish Trust Network. They also used BankID to sign the purchase agreement.
 
 </DiagramStep>
 <DiagramStep>
 
-**Payments.** Stripe, Swish and Ping Payments handle payments, the payment hold and payouts.
+I integrated Stripe, Swish, and Ping Payments to collect payments, hold funds, and pay sellers.
 
 </DiagramStep>
 <DiagramStep>
 
-**Shipping.** nShift and Schenker book shipping, print labels and report when a parcel is delivered or collected.
+Treddy used nShift and Schenker to book shipments, generate labels, and track delivery and pickup.
 
 </DiagramStep>
 <DiagramStep>
 
-**Partner API.** Partners call a REST API with OAuth and receive signed webhook events in real time. This is the Treddy Developer Platform.
+Partners used OAuth to access the REST API. Treddy sent them signed webhooks as the sale progressed.
 
 </DiagramStep>
 </BuildDiagram>
 
-### Open the platform to marketplaces
-
-The payment link brought Treddy to users. The Developer Platform brought it to marketplaces and rental sites, so they could offer safe payment and shipping on their own listings. Through one API, partners got BankID verification and signing, locked payments, Schenker shipping labels and delivery tracking. Treddy handled customer support for each deal.
-
-I worked on the developer docs, which cover authorization, the API reference, webhook events and webhook signatures. I also helped onboard partners.
+I helped partners connect to the API and worked on the developer docs, including the API reference and guides to authorization and signed webhooks.
 
 {/* TODO(simon): Why an API layer and webhooks, and which alternatives you rejected. */}
 
-## Result
+## Adoption
 
-Six partners integrated through the Developer Platform, among them Citiboard, Torggruppen, Hifitorget and Findit. Citiboard offered Treddy shipping and safe payment on every listing.
+Six partners integrated Treddy, including Citiboard, Torggruppen, Hifitorget, and Findit. Citiboard offered Treddy payments and shipping on every listing.
 
 {/* TODO(simon): Numbers beyond the integration count, such as trades, volume or fraud cases. Is the platform still live? */}

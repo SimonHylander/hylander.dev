@@ -48,7 +48,7 @@ function BookingFlow({ decoupled }: { decoupled: boolean }) {
             <div className="grid grid-cols-2 divide-x divide-line">
               {systems.map(({ id, field }) => (
                 <div key={id} className="flex flex-col gap-1">
-                  <span className="text-sm text-muted">If system {id}</span>
+                  <span className="text-sm text-muted">System {id}</span>
                   <code className="font-mono text-meta text-lilac">{field}</code>
                 </div>
               ))}
@@ -67,30 +67,25 @@ function BookingFlow({ decoupled }: { decoupled: boolean }) {
 }
 
 export const proposales = {
-  title: "One arrival date, two hotel systems",
+  title: "Example booking data",
   initial: 1,
   views: [
     {
       label: "Before",
       graphic: <BookingFlow decoupled={false} />,
       description:
-        "Two hotel systems send different arrival date fields into the platform. Apps, AI pipelines and MCP servers encounter both formats.",
-      caption: (
-        <>
-          In this example, the platform passes each system’s field names through. Every consumer has to handle both{" "}
-          <code>arrival_date</code> and <code>checkIn</code>.
-        </>
-      ),
+        "The platform passes arrival_date from system A and checkIn from system B to the app, AI pipeline, and MCP server.",
+      caption: <>Each app has to check which system sent the booking before it can read the arrival date.</>,
     },
     {
       label: "After",
       graphic: <BookingFlow decoupled />,
       description:
-        "Adapters map arrival_date and checkIn to arrivalDate. Both implement the same booking port. Apps, AI pipelines and MCP servers use the shared model.",
+        "The adapters map arrival_date and checkIn to arrivalDate. The core uses that field for the app, AI pipeline, and MCP server.",
       caption: (
         <>
-          In this example, both adapters translate the arrival date into the field the port expects,{" "}
-          <code>arrivalDate</code>. If system A renames its field, only adapter A changes.
+          Both adapters return <code>arrivalDate</code>. If system A renames <code>arrival_date</code>, we update only
+          adapter A.
         </>
       ),
     },

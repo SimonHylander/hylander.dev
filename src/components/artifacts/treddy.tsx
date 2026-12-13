@@ -42,23 +42,23 @@ function Trade({ shipped }: { shipped: boolean }) {
 }
 
 export const treddy = {
-  title: "Who holds the money?",
+  title: "Payment and delivery",
   initial: 0,
   views: [
     {
       label: "Completed",
       graphic: <Trade shipped />,
       description:
-        "The seller shares a payment link. The buyer pays Treddy. The seller ships the parcel. The buyer approves it and Treddy pays the seller.",
+        "The buyer pays Treddy through the seller’s link. Treddy holds the money while the seller ships the item, then pays the seller when the buyer approves it.",
       caption:
-        "Treddy holds the payment until the buyer approves the item. If the buyer does nothing for 24 hours after pickup, Treddy pays the seller automatically.",
+        "Treddy pays the seller when the buyer approves the item. If the buyer doesn’t respond, Treddy pays the seller 24 hours after pickup.",
     },
     {
       label: "No shipment",
       graphic: <Trade shipped={false} />,
       description:
-        "The seller shares a payment link. The buyer pays Treddy. Seven days pass without a shipment and Treddy refunds the buyer.",
-      caption: "The seller has seven days to ship. If the deadline passes, Treddy returns the money to the buyer.",
+        "The buyer pays through the seller’s link. Treddy holds the money for seven days, then refunds the buyer because the seller hasn’t shipped the item.",
+      caption: "Treddy refunds the buyer if the seller doesn’t ship within seven days.",
     },
   ],
 } satisfies Comparison;
