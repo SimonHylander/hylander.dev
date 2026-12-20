@@ -6,54 +6,41 @@ function BusinessRules() {
   return <span className="block text-sm font-medium text-lilac">Business rules</span>;
 }
 
+function HexagonalCore() {
+  const port =
+    "absolute left-1/2 -translate-x-1/2 rounded-sm bg-lilac px-2 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-plum";
+
+  return (
+    <div className="relative mx-auto grid h-44 max-w-[18rem] grid-rows-2 text-sm @xs:text-base">
+      <svg
+        aria-hidden
+        className="absolute inset-0 size-full text-lilac"
+        viewBox="0 0 288 176"
+        preserveAspectRatio="none"
+      >
+        <path d="M1 88 71 1H217L287 88Z" fill="currentColor" fillOpacity=".06" />
+        <path d="M1 88 71 175H217L287 88Z" fill="currentColor" fillOpacity=".15" />
+        <path d="M1 88 71 1H217L287 88 217 175H71Z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <path d="M1 88H130M158 88H287" stroke="currentColor" strokeOpacity=".4" />
+        <path d="M144 79v17m-6-6 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <span className={`${port} top-0 -translate-y-1/2`}>Inbound ports</span>
+      <div className="relative self-center pt-2">
+        <div className="font-semibold">Application layer</div>
+        <span className="text-sm text-lilac">Use cases</span>
+      </div>
+      <div className="relative self-center pb-2">
+        <div className="font-semibold">Domain layer</div>
+        <BusinessRules />
+      </div>
+      <span className={`${port} bottom-0 translate-y-1/2`}>Hotel system ports</span>
+    </div>
+  );
+}
+
 function IntegrationArchitecture({ decoupled }: { decoupled: boolean }) {
   return (
     <div className="text-center">
-      <div className="grid grid-cols-2 justify-items-center">
-        {systems.map((id) => (
-          <div key={id} className="flex flex-col items-center">
-            <DiagramNode icon="hotel">Hotel system {id}</DiagramNode>
-            <span className="h-8 w-px bg-muted" />
-            <span className="size-2 -translate-y-2 rotate-45 border-r border-b border-muted" />
-          </div>
-        ))}
-      </div>
-      <div key={String(decoupled)} className="motion-safe:[animation:fade-in_250ms_var(--ease)]">
-        {decoupled ? (
-          <>
-            <div className="grid grid-cols-2 justify-items-center">
-              {systems.map((id) => (
-                <DiagramNode key={id} icon="adapter">
-                  Adapter {id}
-                </DiagramNode>
-              ))}
-            </div>
-            <FlowLinks from={systems.length} to={1} />
-            <div className="relative mx-auto max-w-[25rem] rounded-lg border border-lilac/60 bg-lilac/10 px-2 pt-5 pb-3">
-              <span className="absolute top-0 left-1/2 -translate-1/2 rounded-sm bg-lilac px-2 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-plum">
-                Shared port
-              </span>
-              <div className="font-semibold">Domain core</div>
-              <BusinessRules />
-            </div>
-          </>
-        ) : (
-          <div className="flex min-h-[9.125rem] flex-col justify-center gap-4 rounded-lg border border-dashed border-muted bg-plum/40 @sm:min-h-[9.625rem]">
-            <div className="grid grid-cols-2 justify-items-center">
-              {systems.map((id) => (
-                <DiagramNode key={id} icon="adapter">
-                  Integration {id}
-                </DiagramNode>
-              ))}
-            </div>
-            <div>
-              <div className="font-semibold">Platform</div>
-              <BusinessRules />
-            </div>
-          </div>
-        )}
-        <FlowLinks from={decoupled ? 1 : systems.length} to={3} />
-      </div>
       <div className="grid grid-cols-3 gap-1.5 @sm:gap-4">
         <DiagramNode icon="app">
           <span>
@@ -63,6 +50,45 @@ function IntegrationArchitecture({ decoupled }: { decoupled: boolean }) {
         </DiagramNode>
         <DiagramNode icon="pipeline">AI pipeline</DiagramNode>
         <DiagramNode icon="server">MCP server</DiagramNode>
+      </div>
+      <div key={String(decoupled)} className="motion-safe:[animation:fade-in_250ms_var(--ease)]">
+        <FlowLinks from={3} to={decoupled ? 1 : systems.length} />
+        {decoupled ? (
+          <>
+            <HexagonalCore />
+            <FlowLinks from={1} to={systems.length} />
+            <div className="grid grid-cols-2 justify-items-center gap-1.5">
+              {systems.map((id) => (
+                <DiagramNode key={id} icon="adapter">
+                  Adapter {id}
+                </DiagramNode>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="flex min-h-[15.5rem] flex-col justify-evenly rounded-lg border border-dashed border-muted bg-plum/40">
+            <div>
+              <div className="font-semibold">Platform</div>
+              <BusinessRules />
+            </div>
+            <div className="grid grid-cols-2 justify-items-center gap-1.5">
+              {systems.map((id) => (
+                <DiagramNode key={id} icon="adapter">
+                  Integration {id}
+                </DiagramNode>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 justify-items-center gap-1.5">
+        {systems.map((id) => (
+          <div key={id} className="flex flex-col items-center">
+            <span className="h-4 w-px bg-muted" />
+            <span className="-mt-2 mb-0.5 size-2 rotate-45 border-r border-b border-muted" />
+            <DiagramNode icon="hotel">Hotel system {id}</DiagramNode>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -84,9 +110,9 @@ export const proposales = {
       label: "After",
       graphic: <IntegrationArchitecture decoupled />,
       description:
-        "Each hotel system has an adapter. The app, AI pipeline, and MCP server share the business rules in the domain core.",
+        "The app, AI pipeline, and MCP server call use cases through inbound ports. Inside the hexagon, the application layer uses the domain layer for business rules. Each hotel system connects through a port and an adapter.",
       caption:
-        "The core runs all the business rules. Each adapter translates between one hotel system and the shared domain model.",
+        "Clients call use cases through inbound ports. The domain layer applies the business rules. Each adapter implements a port for a hotel system.",
     },
   ],
 } satisfies Comparison;
