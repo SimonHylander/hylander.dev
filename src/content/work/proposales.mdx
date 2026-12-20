@@ -1,50 +1,38 @@
 export const metadata = {
-  title: "Platform & Integration Decoupling",
+  title: "Decoupling hotel integrations",
   summary:
-    "Large decoupling effort for integrations against our platform. Built a hexagonal architecture with domain-driven design in order to prevent integration leakage into the application core with a common domain model that handles business rules.",
+    "I helped redesign how Proposales integrates with hotel property management systems. The same business rules had to apply with or without an integration.",
   date: "2026-11-28",
   pillar: "integrations",
   tagline: "Ports and adapters",
   company: "Proposales",
-  role: "Fullstack Engineer",
+  role: "Full-stack engineer",
   period: { start: "2026-02" },
-  stack: ["Typescript", "Node.js", "Effect"],
+  stack: ["TypeScript", "Node.js", "Effect"],
 };
 
-## Context
+## Why the rules were hard to change
 
-I work on a team that builds and maintains the most important integrations in a sales product for hotels. Each integration connects the product to an external hospitality system.
+At Proposales, we build sales automation and AI-assisted workflows for hotels. Our software supports group bookings and events, including meetings, incentive trips, conferences, and exhibitions (MICE).
 
-## Problem
+As we shipped features, business rules spread across the platform, the client application, and its backend. A change to the platform could affect the app in ways we hadn't intended. Once other features depended on that behavior, it was hard to undo.
 
-The integrations had become tightly coupled to the platform and hard to maintain. The codebase also showed the usual cost of moving fast: tangled code that was hard to reason about and few shared design patterns or principles. Once agents started working in the codebase, these problems surfaced at an alarming pace.
+When we started building more products on the platform, we needed rules that ran only in the app or its backend. We often implemented the same rule again. When two versions disagreed, it was hard to tell which was correct.
 
-**Integrations leaked into the platform.** Each integration pushed its own domain details and wire shapes into the platform, so the platform had to know how every external system worked.
+## Supporting hotels with and without a PMS
 
-**New consumers hit the same problems.** Agents multiplied what we could build, so we wanted more products on top of the platform and its integrations. Existing applications, AI pipelines and MCP servers all tried to build on the platform, and each one ran into the same pitfalls and inconsistencies.
+My team was responsible for integrations with hotel property management systems (PMS). We started by defining the rules the application had to enforce even when a hotel hadn't connected a PMS. Each new PMS integration had to reuse those rules.
 
-## My role
+We prioritized data fidelity and correctness over performance and user experience. Once the products shared the same rules, we could make individual workflows faster and easier to use.
 
-{/* TODO(simon): What you owned in the rebuild, who you worked with, and how the work was split between your team and the platform team. */}
+I designed the architecture with the platform and growth teams. My team built the application core. In parallel, the platform team developed a protocol that gave the app, AI pipelines, and MCP servers a consistent way to use the platform.
 
-Designed the architecture in collaboration with platform and growth teams.
+## How we separated business rules from integrations
 
-## Decisions
+We used domain-driven design to model the business rules the integrations shared. Each integration can extend the model with details specific to its PMS.
 
-### Rebuild instead of patch
+Our hexagonal architecture puts the business rules in the domain layer. Clients call application use cases through interfaces called inbound ports. The core defines separate outbound ports for communicating with a PMS and for saving and loading data.
 
-We decided to break things down and rethink the approach from the start. The platform team redesigned the platform so that any integration or app could build on it. My team rebuilt how we build integrations, starting with a core that any external hospitality system can extend.
-
-### Model the domain first
-
-We approached the rebuild with domain-driven design, which made it straightforward to break down the pieces we would need. Once the base requirements were sketched out, a hexagonal architecture was the clear fit.
-
-### A hexagonal core with one adapter per integration
-
-The application core holds a generic domain model that each integration extends for its own needs. Each integration lives in its own adapter and translates into the shared domain language. An anti-corruption layer in each adapter keeps integration specifics out of the core.
-
-{/* TODO(simon): A diagram of the core, the ports and the adapters, and an example of what one adapter translates. */}
-
-## Result
+Each PMS adapter implements an outbound port. Its anti-corruption layer translates between the PMS data format and our domain model. When a PMS changes its format, we can update its adapter without changing the business rules.
 
 {/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}
