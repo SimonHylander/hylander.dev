@@ -153,9 +153,9 @@ export const proposales = {
       label: "Before",
       graphic: <CoupledArchitecture />,
       description:
-        "The platform contains the hotel integrations. The platform and the app each run part of the business logic.",
+        "The platform contains the hotel integrations. Business rules run in the platform, the client application, and its backend.",
       caption:
-        "The platform ran some of the business rules. The rest ran in the app, outside the code shared with the AI pipeline and MCP server.",
+        "The AI pipeline and MCP server could use the rules in the platform. Other rules ran in the client application and its backend.",
     },
     {
       label: "After",

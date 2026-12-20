@@ -1,7 +1,7 @@
 export const metadata = {
   title: "Decoupling hotel integrations",
   summary:
-    "At Proposales, I helped redesign our hotel integrations. Business rules had become tangled between the platform and the client application. We moved them into a shared core.",
+    "I helped redesign how Proposales integrates with hotel property management systems. The same business rules had to apply with or without an integration.",
   date: "2026-11-28",
   pillar: "integrations",
   tagline: "Ports and adapters",
@@ -11,26 +11,28 @@ export const metadata = {
   stack: ["TypeScript", "Node.js", "Effect"],
 };
 
-## Why the integrations were hard to change
+## Why the rules were hard to change
 
-Proposales helps hotels sell their services. My team connects the product to the software each hotel uses.
+At Proposales, we build sales automation and AI-assisted workflows for hotels. Our software supports group bookings and events, including meetings, incentive trips, conferences, and exhibitions (MICE).
 
-We split the business logic between the platform and the app. When we started building AI pipelines and MCP servers on the platform, part of the logic we needed was in the app.
+As we shipped features, business rules spread across the platform, the client application, and its backend. A change to the platform could affect the app in ways we hadn't intended. Once other features depended on that behavior, it was hard to undo.
 
-The platform also exposed each hotel system's data format to every client. When we started using coding agents, we saw how often we'd solved the same problem differently across integrations.
+When we started building more products on the platform, we needed rules that ran only in the app or its backend. We often implemented the same rule again. When two versions disagreed, it was hard to tell which was correct.
 
-## How we split the work
+## Supporting hotels with and without a PMS
 
-I designed the architecture with the platform and growth teams. The platform team defined how apps and integrations would connect to Proposales. My team rebuilt the integration code around a shared core.
+My team was responsible for integrations with hotel property management systems (PMS). We started by defining the rules the application had to enforce even when a hotel hadn't connected a PMS. Each new PMS integration had to reuse those rules.
 
-{/* TODO(simon): What you owned in the rebuild, who you worked with, and how the work was split between your team and the platform team. */}
+We prioritized data fidelity and correctness over performance and user experience. Once the products shared the same rules, we could make individual workflows faster and easier to use.
 
-## What belongs in the core
+I designed the architecture with the platform and growth teams. My team built the application core. In parallel, the platform team developed a protocol that gave the app, AI pipelines, and MCP servers a consistent way to use the platform.
 
-We used domain-driven design to model the business rules the integrations shared. Each integration can extend the model with details specific to its hotel system.
+## How we separated business rules from integrations
 
-In our hexagonal architecture, the core owns the business rules. It defines the interfaces, or ports, that the adapters implement.
+We used domain-driven design to model the business rules the integrations shared. Each integration can extend the model with details specific to its PMS.
 
-Each adapter has an anti-corruption layer that translates between the hotel system's format and our domain model. When a hotel system changes its data format, we can update its adapter without changing the business rules.
+Our hexagonal architecture puts the business rules in the domain layer. Clients call application use cases through interfaces called inbound ports. The core defines separate outbound ports for communicating with a PMS and for saving and loading data.
+
+Each PMS adapter implements an outbound port. Its anti-corruption layer translates between the PMS data format and our domain model. When a PMS changes its format, we can update its adapter without changing the business rules.
 
 {/* TODO(simon): What shipped, which integrations run on the new core, and what changed for the consumers built on it. */}
