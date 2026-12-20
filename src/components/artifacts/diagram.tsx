@@ -50,6 +50,7 @@ export function Diagram({ comparison, heading }: { comparison: Comparison; headi
 }
 
 const paths = {
+  storage: "M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",
   buyer: "M3 4h2l2.5 11h11l2-8H6 M10 19a1 1 0 1 1-2 0 1 1 0 1 1 2 0 M19 19a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
   shield: "M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5Z M8.5 12l2.5 2.5 5-5",
   parcel: "m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5",
